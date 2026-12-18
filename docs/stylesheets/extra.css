@@ -35,86 +35,75 @@
 .md-typeset img[src$=".svg"] { border-radius: .4rem; }
 [data-md-color-scheme="slate"] .md-typeset img[src$=".svg"] { background: #fff; }
 
-/* ───────── Portada: ruta de aprendizaje ───────── */
-.md-typeset .ruta { max-width: 42rem; margin: 0 auto; padding: 0 0 4rem; }
-.md-typeset .ruta ul, .md-typeset .ruta ol { margin: 0; padding: 0; list-style: none; }
-.md-typeset .ruta li { margin: 0; }
+/* ───────── Portada: mapa estelar ───────── */
+body:has(.cosmos) { overflow: hidden; }
+body:has(.cosmos) .md-footer, body:has(.cosmos) .md-sidebar { display: none; }
+body:has(.cosmos) .md-main__inner, body:has(.cosmos) .md-content, body:has(.cosmos) .md-content__inner { margin: 0; padding: 0; max-width: none; }
+body:has(.cosmos) .md-content__inner::before { display: none; }
+body:has(.cosmos) .md-header { background: #07040f; color: #fff; box-shadow: none; --md-primary-fg-color: #07040f; --md-primary-bg-color: #fff; }
 
-.ruta__hero { text-align: center; padding: 2.5rem 0 2rem; }
-.ruta__eyebrow { margin: 0; font: 500 .72rem/1 'Chakra Petch', sans-serif; letter-spacing: .32em; text-transform: uppercase; color: var(--net-muted); }
-.md-typeset .ruta__hero h1 {
-  margin: .6rem 0 .4rem; font: 700 clamp(2.4rem, 11vw, 4rem)/1.05 'Chakra Petch', sans-serif;
-  letter-spacing: .05em; color: var(--net-acento);
+.cosmos {
+  position: relative; height: calc(100vh - 3rem); height: calc(100dvh - 3rem); overflow: hidden; background: #07040f; color: #fff;
+  font-family: 'Chakra Petch', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none;
 }
-.ruta__sub { margin: 0 auto; max-width: 28rem; font-size: .95rem; color: var(--net-muted); }
-.ruta__acciones { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1.6rem; }
-.md-typeset .ruta__btn {
-  display: inline-block; padding: .55rem 1.2rem; border-radius: 999px; border: 1.5px solid var(--net-acento);
-  font: 600 .8rem/1.2 'Chakra Petch', sans-serif; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--net-acento); transition: background .15s, color .15s;
-}
-.md-typeset .ruta__btn:hover { background: var(--net-acento-suave); }
-.md-typeset .ruta__btn--primario { background: var(--net-acento); color: #fff; }
-[data-md-color-scheme="slate"] .md-typeset .ruta__btn--primario { color: #1a1030; }
-.md-typeset .ruta__btn--primario:hover { background: var(--net-acento); filter: brightness(1.1); color: #fff; }
-[data-md-color-scheme="slate"] .md-typeset .ruta__btn--primario:hover { color: #1a1030; }
-.ruta__progreso { margin: 1rem 0 0; font-size: .78rem; color: var(--net-muted); }
-.ruta__progreso button, .ruta__barra button {
-  border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: var(--net-acento); text-decoration: underline; text-underline-offset: 3px;
-}
+.cosmos canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.cosmos button { font-family: inherit; cursor: pointer; }
 
-.ruta__barra { display: flex; justify-content: space-between; align-items: baseline; padding: 0 0 .4rem 3.5rem; font: 500 .7rem/1 'Chakra Petch', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--net-muted); }
-.ruta__barra button { letter-spacing: .04em; text-transform: none; font-size: .78rem; }
-
-.camino { position: relative; }
-.etapa { position: relative; padding-top: 1.6rem; }
-.etapa::before { content: ""; position: absolute; left: 1.2rem; top: 2rem; bottom: 0; width: 2px; background: var(--net-linea); }
-.etapa:first-child { padding-top: .6rem; }
-.etapa:first-child::before { top: 1rem; }
-.md-typeset .etapa__titulo {
-  position: relative; margin: 0 0 .5rem; padding-left: 3.5rem; font: 600 .74rem/1.2 'Chakra Petch', sans-serif;
-  letter-spacing: .18em; text-transform: uppercase; color: var(--net-acento);
+.cosmos__ramas {
+  position: absolute; left: 10px; top: 10px; bottom: calc(var(--barra-h, 110px) + 26px); width: clamp(132px, 27vw, 240px); display: flex; flex-direction: column;
+  border: 1px solid rgba(124, 58, 237, .55); border-radius: 14px; background: rgba(8, 5, 22, .8); backdrop-filter: blur(6px);
+  transition: transform .25s ease, opacity .25s ease; z-index: 3; overflow: hidden;
 }
-.etapa__titulo small { margin-left: .4rem; font-weight: 500; letter-spacing: .08em; color: var(--net-muted); text-transform: none; }
-.etapa__punto { position: absolute; left: .85rem; top: .05rem; width: .7rem; height: .7rem; border-radius: 2px; transform: rotate(45deg); background: var(--net-acento); }
-
-.tema { position: relative; padding-left: 3.5rem; }
-.tema__fila { display: flex; align-items: center; min-height: 2.9rem; gap: .5rem; }
-.nodo {
-  position: absolute; left: 0; top: .2rem; z-index: 1; width: 2.4rem; height: 2.4rem; border-radius: 50%;
-  display: grid; place-items: center; background: var(--md-default-bg-color); border: 2px solid var(--net-acento);
-  font: 600 .8rem/1 'Chakra Petch', sans-serif; color: var(--net-acento); transition: background .15s, color .15s;
+.cosmos.cerrado .cosmos__ramas { transform: translateX(-115%); opacity: 0; pointer-events: none; }
+.cosmos__cab { display: flex; align-items: center; justify-content: space-between; padding: .7rem .6rem .6rem .8rem; border-bottom: 1px solid rgba(124, 58, 237, .3); font-size: .58rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #c9b8f5; }
+.cosmos__cerrar { border: 0; background: none; color: #c9b8f5; font-size: 1.1rem; line-height: 1; padding: 0 .2rem; }
+.cosmos__ramas ol { flex: 1; margin: 0; padding: .5rem .45rem; list-style: none; overflow-y: auto; display: flex; flex-direction: column; gap: .3rem; scrollbar-width: none; }
+.cosmos__ramas li { margin: 0; }
+.cosmos__ramas li button {
+  position: relative; width: 100%; display: flex; align-items: center; gap: .4rem; padding: .42rem .45rem .42rem .55rem; text-align: left;
+  border: 1px solid rgba(255,255,255,.06); border-left: 3px solid var(--c); border-radius: 9px; background: rgba(22, 14, 46, .85); color: #fff; font-size: .7rem; min-width: 0;
 }
-.tema:hover .nodo { background: var(--net-acento-suave); }
-.tema.hecho .nodo { background: var(--net-acento); color: #fff; }
-[data-md-color-scheme="slate"] .tema.hecho .nodo { color: #1a1030; }
-.tema.siguiente .nodo { box-shadow: 0 0 0 4px var(--net-acento-suave); }
-.md-typeset .tema__titulo { flex: 1; padding: .55rem 0; font-weight: 500; font-size: .92rem; line-height: 1.3; color: var(--md-default-fg-color); }
-.md-typeset .tema__titulo:hover { color: var(--net-acento); }
-.tema__rama {
-  flex: none; width: 2rem; height: 2rem; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer;
-  background: none; color: var(--net-muted); transition: transform .2s, background .15s;
-}
-.tema__rama:hover { background: var(--net-acento-suave); color: var(--net-acento); }
-.tema__rama[aria-expanded="true"] { transform: rotate(180deg); color: var(--net-acento); }
+.cosmos__ramas li button i { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--c); flex: none; }
+.cosmos__ramas li button.visto i { display: block; }
+.cosmos__ramas li button b { flex: none; font-size: .6rem; color: var(--c); font-weight: 600; }
+.cosmos__ramas li button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cosmos__ramas li button.activo { border-color: var(--c); background: rgba(60, 38, 130, .55); box-shadow: 0 0 12px -2px var(--c); }
+.cosmos__lab { display: block; padding: .55rem .8rem; border-top: 1px solid rgba(124, 58, 237, .3); font-size: .68rem; color: #c9b8f5; text-decoration: none; }
+.cosmos__abrir { position: absolute; left: 10px; top: 10px; z-index: 2; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1px solid rgba(124, 58, 237, .6); background: rgba(8, 5, 22, .85); color: #c9b8f5; display: none; }
+.cosmos.cerrado .cosmos__abrir { display: block; }
 
-.ramas { margin: 0 0 .9rem .5rem; padding-left: 1rem; border-left: 2px dashed var(--net-linea); }
-.ramas[hidden] { display: none; }
-.md-typeset .ramas ul { display: flex; flex-wrap: wrap; gap: .4rem; }
-.md-typeset .ramas a {
-  display: block; padding: .22rem .65rem; border: 1px solid var(--net-linea); border-radius: 999px;
-  font-size: .74rem; line-height: 1.35; color: var(--md-default-fg-color--light); transition: border-color .15s, color .15s, background .15s;
+.cosmos__barra {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; width: min(92%, 380px); text-align: center;
+  padding: .7rem .8rem .8rem; border: 1px solid rgba(124, 58, 237, .6); border-radius: 22px; background: rgba(10, 6, 26, .86); backdrop-filter: blur(6px);
 }
-.md-typeset .ramas a:hover { border-color: var(--net-acento); color: var(--net-acento); background: var(--net-acento-suave); }
-
-/* la línea termina en el último nodo */
-.etapa:last-child .tema:last-child::after {
-  content: ""; position: absolute; left: 1rem; width: .5rem; top: 2.7rem; bottom: -1px; background: var(--md-default-bg-color);
+.cosmos__tit strong { display: block; font-size: .95rem; letter-spacing: .06em; }
+.cosmos__tit small { display: block; margin-top: .1rem; font-size: .62rem; color: #a78bfa; }
+.cosmos__botones { display: flex; justify-content: center; gap: .45rem; margin-top: .55rem; }
+.cosmos__botones button {
+  padding: .38rem .85rem; border-radius: 999px; border: 1px solid rgba(139, 92, 246, .7); background: rgba(40, 20, 96, .7); color: #fff; font-size: .72rem; font-weight: 500;
 }
+.cosmos__botones button.on, .cosmos__botones button[aria-pressed="true"] { background: rgba(124, 58, 237, .65); }
 
-/* ajustes de portada */
-.md-typeset .ruta__hero h1 { font-size: clamp(1.9rem, 9vw, 4rem); overflow-wrap: normal; word-break: normal; white-space: nowrap; }
-.md-typeset .ruta a, .md-typeset .ruta a:hover { text-decoration: none; }
-.ruta__barra { gap: 1rem; }
-.ruta__barra button { white-space: nowrap; }
-.ruta__hero { padding-top: 1.5rem; }
+.cosmos__card {
+  position: absolute; left: 50%; bottom: calc(var(--barra-h, 110px) + 24px); transform: translateX(-50%); z-index: 3; width: min(92%, 380px);
+  padding: .7rem .9rem; border: 1px solid var(--c, #7c3aed); border-radius: 14px; background: rgba(12, 8, 30, .93); box-shadow: 0 0 22px -6px var(--c, #7c3aed);
+}
+.cosmos__card[hidden] { display: none; }
+.cosmos__card small { display: block; font-size: .58rem; letter-spacing: .16em; text-transform: uppercase; color: var(--c, #a78bfa); }
+.cosmos__card strong { display: block; margin: .15rem 0 .45rem; font-size: .92rem; line-height: 1.25; }
+.cosmos__card a { display: inline-block; padding: .3rem .8rem; border-radius: 999px; background: var(--c, #7c3aed); color: #0b0618; font-size: .72rem; font-weight: 600; text-decoration: none; }
+.cosmos__noscript { position: absolute; inset: 0; background: #07040f; padding: 1rem; overflow: auto; z-index: 5; }
+.cosmos__noscript a { color: #c9b8f5; }
+
+/* especificidad sobre .md-typeset */
+body:has(.cosmos) .md-content__inner > h1 { display: none; }
+body:has(.cosmos) .md-content__inner { display: block; }
+.md-typeset .cosmos__ramas ol { margin: 0; padding: .5rem .45rem; list-style: none; }
+.md-typeset .cosmos__ramas li { margin: 0; padding: 0; }
+.md-typeset .cosmos__lab { color: #c9b8f5; text-decoration: none; }
+.md-typeset .cosmos__card a { color: #0b0618; text-decoration: none; }
+.md-typeset .cosmos button { margin: 0; }
+.cosmos__cab span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-typeset .cosmos__ramas ol, .md-typeset .cosmos__ramas li { margin-inline-start: 0 !important; padding-inline-start: 0; }
+.md-typeset .cosmos__ramas ol { padding: .5rem .45rem !important; }
+.cosmos__cab { font-size: .54rem; letter-spacing: .1em; }
