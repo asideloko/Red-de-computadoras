@@ -1,0 +1,1013 @@
+[
+ {
+  "n": 1,
+  "titulo": "Fundamentos de redes y comunicación",
+  "file": "04_tema_01.md",
+  "chips": [
+   {
+    "t": "Concepto de red de computadoras",
+    "u": "tema-01/#concepto-de-red-de-computadoras",
+    "a": "concepto-de-red-de-computadoras",
+    "f": "04_tema_01.md"
+   },
+   {
+    "t": "Evolución de las redes",
+    "u": "tema-01/#evolución-de-las-redes",
+    "a": "evolución-de-las-redes",
+    "f": "04_tema_01.md"
+   },
+   {
+    "t": "Arquitecturas cliente-servidor y distribuidas",
+    "u": "tema-01/#arquitecturas-cliente-servidor-y-distribuidas",
+    "a": "arquitecturas-cliente-servidor-y-distribuidas",
+    "f": "04_tema_01.md"
+   },
+   {
+    "t": "Flujo de datos",
+    "u": "tema-01/#flujo-de-datos",
+    "a": "flujo-de-datos",
+    "f": "04_tema_01.md"
+   },
+   {
+    "t": "Encapsulación",
+    "u": "tema-01/#encapsulación",
+    "a": "encapsulación",
+    "f": "04_tema_01.md"
+   },
+   {
+    "t": "Desencapsulación",
+    "u": "tema-01/#desencapsulación",
+    "a": "desencapsulación",
+    "f": "04_tema_01.md"
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "titulo": "Transmisión de datos y capa física",
+  "file": "05_tema_02.md",
+  "chips": [
+   {
+    "t": "Bit como unidad mínima de información",
+    "u": "tema-02/#el-bit-como-unidad-mínima-de-información",
+    "a": "el-bit-como-unidad-mínima-de-información",
+    "f": "05_tema_02.md"
+   },
+   {
+    "t": "Señales digitales y analógicas",
+    "u": "tema-02/#señales-digitales-y-analógicas",
+    "a": "señales-digitales-y-analógicas",
+    "f": "05_tema_02.md"
+   },
+   {
+    "t": "Codificación y modulación de señales",
+    "u": "tema-02/#codificación-y-modulación-de-señales",
+    "a": "codificación-y-modulación-de-señales",
+    "f": "05_tema_02.md"
+   },
+   {
+    "t": "Ruido y degradación de señales",
+    "u": "tema-02/#ruido-y-degradación-de-la-señal",
+    "a": "ruido-y-degradación-de-la-señal",
+    "f": "05_tema_02.md"
+   },
+   {
+    "t": "Ancho de banda y capacidad de transmisión",
+    "u": "tema-02/#ancho-de-banda-y-capacidad-de-transmisión",
+    "a": "ancho-de-banda-y-capacidad-de-transmisión",
+    "f": "05_tema_02.md"
+   },
+   {
+    "t": "Medios de transmisión guiados",
+    "u": "tema-02/#medios-de-transmisión-guiados",
+    "a": "medios-de-transmisión-guiados",
+    "f": "05_tema_02.md"
+   },
+   {
+    "t": "Medios de transmisión no guiados",
+    "u": "tema-02/#medios-de-transmisión-no-guiados",
+    "a": "medios-de-transmisión-no-guiados",
+    "f": "05_tema_02.md"
+   },
+   {
+    "t": "Espectro electromagnético",
+    "u": "tema-02/#espectro-electromagnético",
+    "a": "espectro-electromagnético",
+    "f": "05_tema_02.md"
+   },
+   {
+    "t": "Frecuencias de operación",
+    "u": "tema-02/#frecuencias-de-operación",
+    "a": "frecuencias-de-operación",
+    "f": "05_tema_02.md"
+   },
+   {
+    "t": "Cálculo de tiempos de transmisión",
+    "u": "tema-02/#cálculo-básico-de-tiempos-de-transmisión",
+    "a": "cálculo-básico-de-tiempos-de-transmisión",
+    "f": "05_tema_02.md"
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "titulo": "Componentes de una red",
+  "file": "06_tema_03.md",
+  "chips": [
+   {
+    "t": "Dispositivos finales",
+    "u": "tema-03/#dispositivos-finales",
+    "a": "dispositivos-finales",
+    "f": "06_tema_03.md"
+   },
+   {
+    "t": "Dispositivos intermedios",
+    "u": "tema-03/#dispositivos-intermedios",
+    "a": "dispositivos-intermedios",
+    "f": "06_tema_03.md"
+   },
+   {
+    "t": "Interfaces de red (NIC)",
+    "u": "tema-03/#interfaces-de-red-nic",
+    "a": "interfaces-de-red-nic",
+    "f": "06_tema_03.md"
+   },
+   {
+    "t": "Unidad máxima de transmisión (MTU)",
+    "u": "tema-03/#unidad-máxima-de-transmisión",
+    "a": "unidad-máxima-de-transmisión",
+    "f": "06_tema_03.md"
+   },
+   {
+    "t": "Infraestructura física",
+    "u": "tema-03/#infraestructura-física",
+    "a": "infraestructura-física",
+    "f": "06_tema_03.md"
+   },
+   {
+    "t": "Cableado estructurado",
+    "u": "tema-03/#estándares-de-cableado-estructurado",
+    "a": "estándares-de-cableado-estructurado",
+    "f": "06_tema_03.md"
+   },
+   {
+    "t": "Comunicación en la red",
+    "u": "tema-03/#comunicación-en-la-red",
+    "a": "comunicación-en-la-red",
+    "f": "06_tema_03.md"
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "titulo": "Direccionamiento IP y subredes",
+  "file": "07_tema_04.md",
+  "chips": [
+   {
+    "t": "IPv4: estructura de 32 bits",
+    "u": "tema-04/#ipv4-estructura-de-32-bits",
+    "a": "ipv4-estructura-de-32-bits",
+    "f": "07_tema_04.md"
+   },
+   {
+    "t": "Sistema binario y decimal",
+    "u": "tema-04/#binario-y-decimal",
+    "a": "binario-y-decimal",
+    "f": "07_tema_04.md"
+   },
+   {
+    "t": "Subnetting y segmentación lógica",
+    "u": "tema-04/#subnetting-y-segmentación-lógica",
+    "a": "subnetting-y-segmentación-lógica",
+    "f": "07_tema_04.md"
+   },
+   {
+    "t": "CIDR y VLSM",
+    "u": "tema-04/#cidr-y-vlsm",
+    "a": "cidr-y-vlsm",
+    "f": "07_tema_04.md"
+   },
+   {
+    "t": "IPv6: estructura de 128 bits",
+    "u": "tema-04/#ipv6-estructura-de-128-bits",
+    "a": "ipv6-estructura-de-128-bits",
+    "f": "07_tema_04.md"
+   },
+   {
+    "t": "Notación hexadecimal IPv6",
+    "u": "tema-04/#notación-hexadecimal-ipv6",
+    "a": "notación-hexadecimal-ipv6",
+    "f": "07_tema_04.md"
+   },
+   {
+    "t": "Autoconfiguración IPv6",
+    "u": "tema-04/#autoconfiguración-ipv6",
+    "a": "autoconfiguración-ipv6",
+    "f": "07_tema_04.md"
+   },
+   {
+    "t": "Relación entre red, subred y host",
+    "u": "tema-04/#relación-redes-subredes-host",
+    "a": "relación-redes-subredes-host",
+    "f": "07_tema_04.md"
+   }
+  ]
+ },
+ {
+  "n": 5,
+  "titulo": "Conmutación y segmentación de red",
+  "file": "08_tema_05.md",
+  "chips": [
+   {
+    "t": "Conmutación Ethernet y direcciones MAC",
+    "u": "tema-05/#switching-y-direcciones-mac",
+    "a": "switching-y-direcciones-mac",
+    "f": "08_tema_05.md"
+   },
+   {
+    "t": "VLAN",
+    "u": "tema-05/#vlan",
+    "a": "vlan",
+    "f": "08_tema_05.md"
+   },
+   {
+    "t": "Trunking y etiquetado 802.1Q",
+    "u": "tema-05/#trunking-ieee-802.1q",
+    "a": "trunking-ieee-802.1q",
+    "f": "08_tema_05.md"
+   },
+   {
+    "t": "STP, RSTP y MSTP",
+    "u": "tema-05/#stp-rstp-y-mstp",
+    "a": "stp-rstp-y-mstp",
+    "f": "08_tema_05.md"
+   },
+   {
+    "t": "Dominios de broadcast",
+    "u": "tema-05/#dominios-de-broadcast",
+    "a": "dominios-de-broadcast",
+    "f": "08_tema_05.md"
+   },
+   {
+    "t": "Dominios de colisión",
+    "u": "tema-05/#dominios-de-broadcast-y-dominios-de-colisión",
+    "a": "dominios-de-broadcast-y-dominios-de-colisión",
+    "f": "08_tema_05.md"
+   }
+  ]
+ },
+ {
+  "n": 6,
+  "titulo": "Enrutamiento y conectividad de red",
+  "file": "09_tema_06.md",
+  "chips": [
+   {
+    "t": "Principios de enrutamiento",
+    "u": "tema-06/#principios-de-enrutamiento",
+    "a": "principios-de-enrutamiento",
+    "f": "09_tema_06.md"
+   },
+   {
+    "t": "Rutas estáticas",
+    "u": "tema-06/#rutas-estáticas",
+    "a": "rutas-estáticas",
+    "f": "09_tema_06.md"
+   },
+   {
+    "t": "Rutas dinámicas",
+    "u": "tema-06/#rutas-dinámicas",
+    "a": "rutas-dinámicas",
+    "f": "09_tema_06.md"
+   },
+   {
+    "t": "OSPF",
+    "u": "tema-06/#ospf",
+    "a": "ospf",
+    "f": "09_tema_06.md"
+   },
+   {
+    "t": "BGP",
+    "u": "tema-06/#bgp",
+    "a": "bgp",
+    "f": "09_tema_06.md"
+   },
+   {
+    "t": "Tabla de enrutamiento",
+    "u": "tema-06/#tabla-de-enrutamiento",
+    "a": "tabla-de-enrutamiento",
+    "f": "09_tema_06.md"
+   },
+   {
+    "t": "Gateway",
+    "u": "tema-06/#gateway",
+    "a": "gateway",
+    "f": "09_tema_06.md"
+   },
+   {
+    "t": "GRE",
+    "u": "tema-06/#gre",
+    "a": "gre",
+    "f": "09_tema_06.md"
+   }
+  ]
+ },
+ {
+  "n": 7,
+  "titulo": "Protocolos y servicios de red",
+  "file": "10_tema_07.md",
+  "chips": [
+   {
+    "t": "TCP y UDP",
+    "u": "tema-07/#tcp-y-udp",
+    "a": "tcp-y-udp",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "MSS",
+    "u": "tema-07/#mss",
+    "a": "mss",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "HTTP",
+    "u": "tema-07/#http",
+    "a": "http",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "HTTPS",
+    "u": "tema-07/#https",
+    "a": "https",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "FTP",
+    "u": "tema-07/#ftp",
+    "a": "ftp",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "SMTP",
+    "u": "tema-07/#smtp",
+    "a": "smtp",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "DNS",
+    "u": "tema-07/#dns",
+    "a": "dns",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "DHCP",
+    "u": "tema-07/#dhcp",
+    "a": "dhcp",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "NAT y PAT",
+    "u": "tema-07/#nat-y-pat",
+    "a": "nat-y-pat",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "IGMP",
+    "u": "tema-07/#igmp",
+    "a": "igmp",
+    "f": "10_tema_07.md"
+   },
+   {
+    "t": "IGMP snooping",
+    "u": "tema-07/#igmp-snooping",
+    "a": "igmp-snooping",
+    "f": "10_tema_07.md"
+   }
+  ]
+ },
+ {
+  "n": 8,
+  "titulo": "Seguridad en redes",
+  "file": "11_tema_08.md",
+  "chips": [
+   {
+    "t": "Confidencialidad",
+    "u": "tema-08/#confidencialidad",
+    "a": "confidencialidad",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "Integridad",
+    "u": "tema-08/#integridad",
+    "a": "integridad",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "Disponibilidad",
+    "u": "tema-08/#disponibilidad",
+    "a": "disponibilidad",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "Firewalls",
+    "u": "tema-08/#firewalls-1",
+    "a": "firewalls-1",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "DMZ",
+    "u": "tema-08/#dmz",
+    "a": "dmz",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "ACL",
+    "u": "tema-08/#acl",
+    "a": "acl",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "Criptografía",
+    "u": "tema-08/#criptografía",
+    "a": "criptografía",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "TLS",
+    "u": "tema-08/#tls",
+    "a": "tls",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "SSH",
+    "u": "tema-08/#ssh",
+    "a": "ssh",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "IPsec",
+    "u": "tema-08/#ipsec",
+    "a": "ipsec",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "IKEv2",
+    "u": "tema-08/#intercambios-de-ikev2-para-establecer-las-sa",
+    "a": "intercambios-de-ikev2-para-establecer-las-sa",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "Amenazas de red",
+    "u": "tema-08/#amenazas-de-red",
+    "a": "amenazas-de-red",
+    "f": "11_tema_08.md"
+   },
+   {
+    "t": "Seguridad en capas",
+    "u": "tema-08/#seguridad-en-capas",
+    "a": "seguridad-en-capas",
+    "f": "11_tema_08.md"
+   }
+  ]
+ },
+ {
+  "n": 9,
+  "titulo": "VPN y tunelización",
+  "file": "12_tema_09.md",
+  "chips": [
+   {
+    "t": "GRE sobre IPsec",
+    "u": "tema-09/#encapsulación-gre-sobre-ipsec",
+    "a": "encapsulación-gre-sobre-ipsec",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "IPsec",
+    "u": "tema-09/#ipsec-1",
+    "a": "ipsec-1",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "Modos de IPsec",
+    "u": "tema-09/#modos-de-funcionamiento-de-ipsec",
+    "a": "modos-de-funcionamiento-de-ipsec",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "IKEv2",
+    "u": "tema-09/#establecimiento-de-una-conexión-ipsec-mediante-ikev2",
+    "a": "establecimiento-de-una-conexión-ipsec-mediante-ikev2",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "NAT-T",
+    "u": "tema-09/#nat-traversal",
+    "a": "nat-traversal",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "SSL VPN",
+    "u": "tema-09/#ssl-vpn",
+    "a": "ssl-vpn",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "OpenVPN",
+    "u": "tema-09/#openvpn",
+    "a": "openvpn",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "WireGuard",
+    "u": "tema-09/#wireguard",
+    "a": "wireguard",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "VPN sitio a sitio",
+    "u": "tema-09/#vpn-sitio-a-sitio",
+    "a": "vpn-sitio-a-sitio",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "VPN de acceso remoto",
+    "u": "tema-09/#vpn-de-acceso-remoto",
+    "a": "vpn-de-acceso-remoto",
+    "f": "12_tema_09.md"
+   },
+   {
+    "t": "Comparación IPsec y SSL VPN",
+    "u": "tema-09/#comparación-ipsec-ssl-vpn",
+    "a": "comparación-ipsec-ssl-vpn",
+    "f": "12_tema_09.md"
+   }
+  ]
+ },
+ {
+  "n": 10,
+  "titulo": "Infraestructura WAN y Core",
+  "file": "13_tema_10.md",
+  "chips": [
+   {
+    "t": "MPLS",
+    "u": "tema-10/#mpls",
+    "a": "mpls",
+    "f": "13_tema_10.md"
+   },
+   {
+    "t": "SD-WAN",
+    "u": "tema-10/#sd-wan",
+    "a": "sd-wan",
+    "f": "13_tema_10.md"
+   },
+   {
+    "t": "Comparación MPLS y SD-WAN",
+    "u": "tema-10/#mpls-y-sd-wan",
+    "a": "mpls-y-sd-wan",
+    "f": "13_tema_10.md"
+   },
+   {
+    "t": "Backbone",
+    "u": "tema-10/#backbone-de-red",
+    "a": "backbone-de-red",
+    "f": "13_tema_10.md"
+   },
+   {
+    "t": "Core routers",
+    "u": "tema-10/#core-routers",
+    "a": "core-routers",
+    "f": "13_tema_10.md"
+   },
+   {
+    "t": "DWDM",
+    "u": "tema-10/#dwdm-y-capacidad-óptica",
+    "a": "dwdm-y-capacidad-óptica",
+    "f": "13_tema_10.md"
+   },
+   {
+    "t": "Peering",
+    "u": "tema-10/#peering",
+    "a": "peering",
+    "f": "13_tema_10.md"
+   },
+   {
+    "t": "Migración MPLS a SD-WAN",
+    "u": "tema-10/#migración-de-mpls-hacia-sd-wan",
+    "a": "migración-de-mpls-hacia-sd-wan",
+    "f": "13_tema_10.md"
+   }
+  ]
+ },
+ {
+  "n": 11,
+  "titulo": "Arquitectura de red empresarial",
+  "file": "14_tema_11.md",
+  "chips": [
+   {
+    "t": "Topologías de red",
+    "u": "tema-11/#topologías-de-red",
+    "a": "topologías-de-red",
+    "f": "14_tema_11.md"
+   },
+   {
+    "t": "Diagramas de red",
+    "u": "tema-11/#diagramas-de-red",
+    "a": "diagramas-de-red",
+    "f": "14_tema_11.md"
+   },
+   {
+    "t": "Modelo jerárquico",
+    "u": "tema-11/#modelo-jerárquico",
+    "a": "modelo-jerárquico",
+    "f": "14_tema_11.md"
+   },
+   {
+    "t": "Alta disponibilidad",
+    "u": "tema-11/#alta-disponibilidad",
+    "a": "alta-disponibilidad",
+    "f": "14_tema_11.md"
+   },
+   {
+    "t": "Redundancia",
+    "u": "tema-11/#redundancia-1",
+    "a": "redundancia-1",
+    "f": "14_tema_11.md"
+   },
+   {
+    "t": "Segmentación corporativa",
+    "u": "tema-11/#segmentación-corporativa",
+    "a": "segmentación-corporativa",
+    "f": "14_tema_11.md"
+   },
+   {
+    "t": "DMZ",
+    "u": "tema-11/#dmz-1",
+    "a": "dmz-1",
+    "f": "14_tema_11.md"
+   }
+  ]
+ },
+ {
+  "n": 12,
+  "titulo": "Arquitecturas modernas de red",
+  "file": "15_tema_12.md",
+  "chips": [
+   {
+    "t": "Cloud Networking",
+    "u": "tema-12/#cloud-networking",
+    "a": "cloud-networking",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "Zero Trust",
+    "u": "tema-12/#zero-trust",
+    "a": "zero-trust",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "ZTNA",
+    "u": "tema-12/#ztna",
+    "a": "ztna",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "SASE",
+    "u": "tema-12/#sase",
+    "a": "sase",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "SSE",
+    "u": "tema-12/#relación-entre-sase-y-sse",
+    "a": "relación-entre-sase-y-sse",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "Microsegmentación",
+    "u": "tema-12/#microsegmentación-1",
+    "a": "microsegmentación-1",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "Modernización de redes",
+    "u": "tema-12/#modernización-de-redes",
+    "a": "modernización-de-redes",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "Telemetría",
+    "u": "tema-12/#telemetría-avanzada-y-gestión-programática",
+    "a": "telemetría-avanzada-y-gestión-programática",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "SDN",
+    "u": "tema-12/#redes-definidas-por-software-sdn",
+    "a": "redes-definidas-por-software-sdn",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "Redes híbridas y multinube",
+    "u": "tema-12/#infraestructura-híbrida-y-multinube",
+    "a": "infraestructura-híbrida-y-multinube",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "Infraestructura como código (IaC)",
+    "u": "tema-12/#infraestructura-como-código-iac",
+    "a": "infraestructura-como-código-iac",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "Automatización y orquestación",
+    "u": "tema-12/#automatización-y-orquestación",
+    "a": "automatización-y-orquestación",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "NFV",
+    "u": "tema-12/#virtualización-de-funciones-de-red-nfv",
+    "a": "virtualización-de-funciones-de-red-nfv",
+    "f": "15_tema_12.md"
+   },
+   {
+    "t": "Criterios de adopción",
+    "u": "tema-12/#criterios-de-adopción",
+    "a": "criterios-de-adopción",
+    "f": "15_tema_12.md"
+   }
+  ]
+ },
+ {
+  "n": 13,
+  "titulo": "Monitoreo y diagnóstico de redes",
+  "file": "16_tema_13.md",
+  "chips": [
+   {
+    "t": "Ping",
+    "u": "tema-13/#ping",
+    "a": "ping",
+    "f": "16_tema_13.md"
+   },
+   {
+    "t": "Traceroute",
+    "u": "tema-13/#traceroute-tracert-en-windows",
+    "a": "traceroute-tracert-en-windows",
+    "f": "16_tema_13.md"
+   },
+   {
+    "t": "Nslookup",
+    "u": "tema-13/#nslookup",
+    "a": "nslookup",
+    "f": "16_tema_13.md"
+   },
+   {
+    "t": "MTR",
+    "u": "tema-13/#mtr",
+    "a": "mtr",
+    "f": "16_tema_13.md"
+   },
+   {
+    "t": "Wireshark",
+    "u": "tema-13/#wireshark",
+    "a": "wireshark",
+    "f": "16_tema_13.md"
+   },
+   {
+    "t": "Tcpdump",
+    "u": "tema-13/#tcpdump",
+    "a": "tcpdump",
+    "f": "16_tema_13.md"
+   },
+   {
+    "t": "IPerf",
+    "u": "tema-13/#iperf",
+    "a": "iperf",
+    "f": "16_tema_13.md"
+   },
+   {
+    "t": "SIEM",
+    "u": "tema-13/#siem",
+    "a": "siem",
+    "f": "16_tema_13.md"
+   }
+  ]
+ },
+ {
+  "n": 14,
+  "titulo": "Herramientas Linux",
+  "file": "17_tema_14.md",
+  "chips": [
+   {
+    "t": "IP e IPRoute2",
+    "u": "tema-14/#ip-iproute2",
+    "a": "ip-iproute2",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Ss y netstat",
+    "u": "tema-14/#ss-netstat",
+    "a": "ss-netstat",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Ethtool",
+    "u": "tema-14/#ethtool",
+    "a": "ethtool",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Netcat",
+    "u": "tema-14/#netcat",
+    "a": "netcat",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Routing",
+    "u": "tema-14/#routing-en-linux",
+    "a": "routing-en-linux",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Nftables",
+    "u": "tema-14/#nftables",
+    "a": "nftables",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Iptables",
+    "u": "tema-14/#iptables",
+    "a": "iptables",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Diagnóstico de red",
+    "u": "tema-14/#diagnóstico-de-red-en-linux",
+    "a": "diagnóstico-de-red-en-linux",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Metodología de diagnóstico",
+    "u": "tema-14/#metodología-de-diagnóstico",
+    "a": "metodología-de-diagnóstico",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Herramientas complementarias",
+    "u": "tema-14/#herramientas-complementarias",
+    "a": "herramientas-complementarias",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Flujo de troubleshooting",
+    "u": "tema-14/#flujo-recomendado-de-troubleshooting",
+    "a": "flujo-recomendado-de-troubleshooting",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "GNS3",
+    "u": "tema-14/#gns3",
+    "a": "gns3",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "EVE-NG",
+    "u": "tema-14/#eve-ng",
+    "a": "eve-ng",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Requisitos",
+    "u": "tema-14/#requisitos-de-hardware",
+    "a": "requisitos-de-hardware",
+    "f": "17_tema_14.md"
+   },
+   {
+    "t": "Casos de uso",
+    "u": "tema-14/#casos-de-uso-profesionales",
+    "a": "casos-de-uso-profesionales",
+    "f": "17_tema_14.md"
+   }
+  ]
+ },
+ {
+  "n": 15,
+  "titulo": "Implementación práctica integral",
+  "file": "18_tema_15.md",
+  "chips": [
+   {
+    "t": "Configuración básica de red",
+    "u": "tema-15/#configuración-de-red-básica",
+    "a": "configuración-de-red-básica",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Subnetting con VLSM",
+    "u": "tema-15/#subnetting-aplicado-vlsm",
+    "a": "subnetting-aplicado-vlsm",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Configuración de VLAN",
+    "u": "tema-15/#vlan-redes-locales-virtuales",
+    "a": "vlan-redes-locales-virtuales",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Routing estático",
+    "u": "tema-15/#rutas-estáticas-1",
+    "a": "rutas-estáticas-1",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "OSPF",
+    "u": "tema-15/#routing-dinámico-con-ospf",
+    "a": "routing-dinámico-con-ospf",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Firewall con nftables",
+    "u": "tema-15/#firewall-nftables",
+    "a": "firewall-nftables",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "NAT",
+    "u": "tema-15/#nat",
+    "a": "nat",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Configuración de DHCP",
+    "u": "tema-15/#red-parcial-integrada-dhcp",
+    "a": "red-parcial-integrada-dhcp",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Implementación de red empresarial",
+    "u": "tema-15/#red-empresarial-completa",
+    "a": "red-empresarial-completa",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Troubleshooting de escenarios",
+    "u": "tema-15/#troubleshooting-real",
+    "a": "troubleshooting-real",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "PMTUD Black Hole",
+    "u": "tema-15/#pmtud-black-hole-en-un-túnel",
+    "a": "pmtud-black-hole-en-un-túnel",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Problemas DNS",
+    "u": "tema-15/#falla-de-dns-después-de-un-cambio-del-sistema",
+    "a": "falla-de-dns-después-de-un-cambio-del-sistema",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "ARP",
+    "u": "tema-15/#agotamiento-de-la-tabla-de-vecinos-arp",
+    "a": "agotamiento-de-la-tabla-de-vecinos-arp",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Routing asimétrico y PBR",
+    "u": "tema-15/#routing-asimétrico-pbr-rp_filter-y-firewall-con-estado",
+    "a": "routing-asimétrico-pbr-rp_filter-y-firewall-con-estado",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "RP_FILTER",
+    "u": "tema-15/#rp_filter",
+    "a": "rp_filter",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Firewall stateful",
+    "u": "tema-15/#firewall-con-estado",
+    "a": "firewall-con-estado",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Conntrack",
+    "u": "tema-15/#saturación-de-nf_conntrack",
+    "a": "saturación-de-nf_conntrack",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Validación del laboratorio",
+    "u": "tema-15/#validación-final-del-laboratorio",
+    "a": "validación-final-del-laboratorio",
+    "f": "18_tema_15.md"
+   },
+   {
+    "t": "Metodología",
+    "u": "tema-15/#metodología-aplicada-en-los-casos-de-estudio",
+    "a": "metodología-aplicada-en-los-casos-de-estudio",
+    "f": "18_tema_15.md"
+   }
+  ]
+ }
+]
