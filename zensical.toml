@@ -1,99 +1,16 @@
 [project]
 site_name = "NETWORKING"
 site_description = "Fundamentos, arquitecturas y despliegue práctico de redes de computadoras"
-site_author = "Guillermo Castillo · SecOpsMX"
+site_author = "SecOpsMX"
 site_url = "https://asideloko.github.io/Red-de-computadoras/"
-copyright = "&copy; 2026 Guillermo Castillo · SecOpsMX · CC BY-NC-ND 4.0"
 extra_css = ["stylesheets/extra.css"]
 extra_javascript = ["javascripts/extra.js"]
-
 nav = [
   { "INICIO" = "index.md" },
-  { "LABORATORIOS" = "https://asideloko.github.io/Networking-Lab/" },
-  { "ETAPA 1 · FUNDAMENTOS" = [
-    { "01 · FUNDAMENTOS DE REDES Y COMUNICACIÓN" = "tema-01.md" },
-    { "02 · TRANSMISIÓN DE DATOS Y CAPA FÍSICA" = "tema-02.md" },
-    { "03 · COMPONENTES DE UNA RED" = "tema-03.md" },
-    { "04 · DIRECCIONAMIENTO IP Y SUBREDES" = "tema-04.md" },
-    { "05 · CONMUTACIÓN Y SEGMENTACIÓN DE RED" = "tema-05.md" },
-  ] },
-  { "ETAPA 2 · CONECTIVIDAD Y PROTECCIÓN" = [
-    { "06 · ENRUTAMIENTO Y CONECTIVIDAD DE RED" = "tema-06.md" },
-    { "07 · PROTOCOLOS Y SERVICIOS DE RED" = "tema-07.md" },
-    { "08 · SEGURIDAD EN REDES" = "tema-08.md" },
-    { "09 · VPN Y TUNELIZACIÓN" = "tema-09.md" },
-    { "10 · INFRAESTRUCTURA WAN Y CORE" = "tema-10.md" },
-  ] },
-  { "ETAPA 3 · ARQUITECTURA Y PRÁCTICA" = [
-    { "11 · ARQUITECTURA DE RED EMPRESARIAL" = "tema-11.md" },
-    { "12 · ARQUITECTURAS MODERNAS DE RED" = "tema-12.md" },
-    { "13 · MONITOREO Y DIAGNÓSTICO DE REDES" = "tema-13.md" },
-    { "14 · HERRAMIENTAS LINUX" = "tema-14.md" },
-    { "15 · IMPLEMENTACIÓN PRÁCTICA INTEGRAL" = "tema-15.md" },
-    { "CONCLUSIÓN" = "conclusion.md" },
-  ] },
-  { "GLOSARIO" = "glosario.md" },
-  { "ACRÓNIMOS" = "acronimos.md" },
-  { "ANEXOS" = "anexos.md" },
-  { "BIBLIOGRAFÍA" = "bibliografia.md" },
-  { "SISTEMA GRÁFICO" = "sistema-grafico.md" },
-  { "DERECHOS DE AUTOR" = "derechos.md" },
 ]
 
 [project.theme]
 language = "es"
-features = [
-  "content.code.copy",
-  "content.footnote.tooltips",
-  "navigation.footer",
-  "navigation.instant",
-  "navigation.instant.prefetch",
-  "navigation.sections",
-  "navigation.top",
-  "navigation.tracking",
-  "search.highlight",
-  "toc.follow",
-]
 
 [[project.theme.palette]]
-media = "(prefers-color-scheme: light)"
-scheme = "default"
-toggle.icon = "lucide/sun"
-toggle.name = "Cambiar a modo oscuro"
-
-[[project.theme.palette]]
-media = "(prefers-color-scheme: dark)"
 scheme = "slate"
-toggle.icon = "lucide/moon"
-toggle.name = "Cambiar a modo claro"
-
-[project.markdown_extensions]
-abbr = {}
-admonition = {}
-attr_list = {}
-def_list = {}
-footnotes = {}
-md_in_html = {}
-toc.permalink = true
-pymdownx.arithmatex.generic = true
-pymdownx.betterem = {}
-pymdownx.caret = {}
-pymdownx.details = {}
-pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
-pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
-pymdownx.highlight.anchor_linenums = true
-pymdownx.highlight.line_spans = "__span"
-pymdownx.highlight.pygments_lang_class = true
-pymdownx.inlinehilite = {}
-pymdownx.keys = {}
-pymdownx.magiclink = {}
-pymdownx.mark = {}
-pymdownx.smartsymbols = {}
-# pymdownx.snippets.base_path = "includes"
-pymdownx.superfences.custom_fences = [
-  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
-]
-pymdownx.tabbed.alternate_style = true
-pymdownx.tabbed.combine_header_slug = true
-pymdownx.tasklist.custom_checkbox = true
-pymdownx.tilde = {}
