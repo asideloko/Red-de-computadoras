@@ -30,7 +30,7 @@ var CFG = {
       return { i: o.i, p: o.p, d: o.d, t: o.t, l: o.l, u: o.u, ch: [], x: 0, y: 0, al: .8, tal: .8, c: rgb(c), col: c, sx: 0, sy: 0, sr: 0, w: 1 };
     });
     var raiz = nodes[0], temaN = [];
-    nodes.forEach(function (n) { if (n.p >= 0) nodes[n.p].ch.push(n); });
+    nodes.forEach(function (n) { if (n.p >= 0) { n.k = nodes[n.p].ch.length; nodes[n.p].ch.push(n); } });
     raiz.ch.forEach(function (t) { temaN.push(t); });
     (function pesos(n) { if (!n.ch.length) return (n.w = 1); var s = 0; n.ch.forEach(function (c) { s += pesos(c); }); return (n.w = n.d === 0 ? s : 1.6 + .55 * s); })(raiz);
     function repartir(n, a0, a1) {
@@ -52,7 +52,7 @@ var CFG = {
     /* ── estado ── */
     var W = 0, H = 0, vp = { w: 0, h: 0, ax: 0, ay: 0 };
     var cam = { cx: 0, cy: 0, rot: 0, z: .3 }, tgt = { cx: 0, cy: 0, rot: 0, z: .3 };
-    var sel = null, hover = null, labels = true, tour = null, time = 0, last = 0;
+    var sel = null, hover = null, labels = true, tour = null, time = 0, last = 0, zFoco = 0;
     var neb = temaN.map(function () { return { a: .09, t: .09 }; });
     var estrellas = [], i;
     for (i = 0; i < 90; i++) estrellas.push({ x: Math.random(), y: Math.random(), s: .3 + Math.random() * .9, p: Math.random() * TAU });
@@ -65,7 +65,8 @@ var CFG = {
       b.type = 'button'; b.style.setProperty('--c', t.color); b.setAttribute('data-k', k);
       nb.textContent = pad(t.n); sp.textContent = t.titulo; b.appendChild(nb); b.appendChild(sp); li.appendChild(b); lista.appendChild(li);
     });
-    sub.textContent = 'Toca un nodo para explorar · ' + temaN.length + ' ramas · ' + total + ' conceptos';
+    var subTxt = 'Toca un nodo para explorar · ' + temaN.length + ' ramas · ' + total + ' conceptos';
+    sub.textContent = subTxt;
 
     /* ── medidas y cámara ── */
     function medir() {
@@ -81,7 +82,7 @@ var CFG = {
     function zAjuste() { return Math.min(vp.w, vp.h) * .5 / (DOME + 40); }
     function enfocar(n) {
       vista();
-      if (!n) { tgt.rot = 0; tgt.cx = 0; tgt.cy = 0; tgt.z = zAjuste(); return; }
+      if (!n) { tgt.rot = 0; tgt.cx = 0; tgt.cy = 0; tgt.z = zFoco = zAjuste(); return; }
       var rot = -Math.PI / 2 - Math.atan2(n.y, n.x), c = Math.cos(rot), s = Math.sin(rot);
       var pts = [n].concat(n.ch.length ? n.ch : [nodes[n.p]]), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       pts.forEach(function (p) {
@@ -91,7 +92,7 @@ var CFG = {
       var aire = n.ch.length > 3 ? 120 : 40, bw = x1 - x0 + 70, bh = y1 - y0 + 70, rcx = (x0 + x1) / 2, rcy = (y0 + y1) / 2;
       var z = clamp(Math.min(vp.w * .9 / bw, (vp.h - aire) * .9 / bh), zAjuste() * 1.25, 16);
       rcy -= (aire / 2) / z;
-      tgt.rot = rot; tgt.cx = rcx * c + rcy * s; tgt.cy = -rcx * s + rcy * c; tgt.z = z;
+      tgt.rot = rot; tgt.cx = rcx * c + rcy * s; tgt.cy = -rcx * s + rcy * c; tgt.z = z; zFoco = z;
     }
     function proy(x, y) {
       var dx = x - cam.cx, dy = y - cam.cy, c = Math.cos(cam.rot), s = Math.sin(cam.rot);
@@ -108,8 +109,8 @@ var CFG = {
         if (n === raiz) t = 1;
         else if (!sel) t = n.d <= 3 ? .86 : .6;
         else if (n.inpath || n.kid) t = 1;
-        else if (nodes[n.p].kid) t = .55;
-        else if (n.t === sel.t) t = .22;
+        else if (nodes[n.p].kid) t = tour ? .08 : .55;
+        else if (n.t === sel.t) t = tour ? .06 : .22;
         else t = .07;
         n.tal = t;
       });
@@ -141,16 +142,19 @@ var CFG = {
     function reiniciar() { sel = null; marcar(); cardPintar(); enfocar(null); }
 
     /* ── recorrido ── */
-    function parar() { if (tour) { clearTimeout(tour.t); tour = null; } bRec.classList.remove('on'); bRec.textContent = 'Recorrido'; }
+    function parar() { if (tour) { clearTimeout(tour.t); tour = null; sub.textContent = subTxt; if (sel) marcar(); } bRec.classList.remove('on'); bRec.textContent = 'Recorrido'; }
     function paso() {
       if (!tour) return;
       if (tour.i >= tour.seq.length) { parar(); reiniciar(); return; }
-      seleccionar(tour.seq[tour.i++]); tour.t = setTimeout(paso, tour.seq[tour.i - 1].d === 1 ? 2300 : 1700);
+      var t = tour.seq[tour.i++];
+      seleccionar(t);
+      sub.textContent = 'Recorrido · Tema ' + tour.i + ' de ' + tour.seq.length;
+      tour.t = setTimeout(paso, 3400);
     }
     function recorrido() {
       if (tour) { parar(); return; }
-      var seq = []; temaN.forEach(function (t) { seq.push(t); t.ch.slice(0, 3).forEach(function (c) { seq.push(c); }); });
-      tour = { seq: seq, i: 0, t: 0 }; bRec.classList.add('on'); bRec.textContent = 'Detener'; paso();
+      /* un paso por tema: la rama completa (todas sus secciones), sin entrar a las subramas */
+      tour = { seq: temaN.slice(), i: 0, t: 0 }; bRec.classList.add('on'); bRec.textContent = 'Detener'; paso();
     }
 
     /* ── dibujo ── */
@@ -171,12 +175,13 @@ var CFG = {
     }
     function rotular(n, fs, bold, forzar, lado) {
       g.font = (bold ? '700 ' : '500 ') + fs + 'px "Chakra Petch", system-ui, sans-serif';
-      var t = recortar(n.l, 170), w = g.measureText(t).width, opts = lado === 'der'
+      var t = recortar(n.l, 170 * fs / 11), w = g.measureText(t).width, opts = lado === 'der'
         ? [[n.sx + n.sr + 7, n.sy - fs / 2, 'left'], [n.sx - n.sr - 7 - w, n.sy - fs / 2, 'left']]
         : [[n.sx - w / 2, n.sy - n.sr - 8 - fs, 'center'], [n.sx - w / 2, n.sy + n.sr + 6, 'center'], [n.sx + n.sr + 7, n.sy - fs / 2, 'left']];
       for (var k = 0; k < opts.length + (forzar ? 1 : 0); k++) {
         var o = opts[Math.min(k, opts.length - 1)];
         if (k < opts.length && (!libre(o[0] - 2, o[1] - 1, w + 4, fs + 3) || o[0] < 6 || o[0] + w > W - 6)) continue;
+        o = [clamp(o[0], 6, Math.max(6, W - 6 - w)), o[1], o[2]];
         cajas.push([o[0] - 2, o[1] - 1, w + 4, fs + 3]);
         g.textAlign = 'left'; g.textBaseline = 'top';
         g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(t, o[0], o[1]);
@@ -187,7 +192,7 @@ var CFG = {
     function radial(n, fs) {
       var a = nodes[n.p], ang = Math.atan2(n.sy - a.sy, n.sx - a.sx), izq = Math.cos(ang) < 0;
       g.font = '500 ' + fs + 'px "Chakra Petch", system-ui, sans-serif';
-      var t = recortar(n.l, 120);
+      var t = recortar(n.l, 120 * fs / 11);
       g.save(); g.translate(n.sx, n.sy); g.rotate(izq ? ang + Math.PI : ang);
       g.textAlign = izq ? 'right' : 'left'; g.textBaseline = 'middle';
       var off = (n.sr + 7) * (izq ? -1 : 1);
@@ -242,11 +247,14 @@ var CFG = {
       g.globalCompositeOperation = 'source-over';
 
       // nodos: tenues primero
-      var base = [0, 10, 6.5, 4.6, 3.6], maxr = [0, 16, 12, 10, 8];
+      var base = [0, 9, 5.8, 4.2, 3.2], maxr = [0, 24, 17, 13, 10], zr = Math.max(1, cz / zAjuste()), sz = Math.pow(zr, .5);
+      nodes.forEach(function (q) { var sb = q.ch, m = 1e9, j; for (j = 1; j < sb.length; j++) m = Math.min(m, Math.hypot(sb[j].sx - sb[j - 1].sx, sb[j].sy - sb[j - 1].sy)); q.gmin = m; });
       [0, 1].forEach(function (pass) {
         for (i = 1; i < nodes.length; i++) {
           n = nodes[i]; if ((n.al >= .5) !== !!pass || n.al < .03) continue;
-          var r = clamp(base[n.d] * Math.pow(cz, .45), 1.4, maxr[n.d]); n.sr = r;
+          var r = clamp(base[n.d] * sz, 2, maxr[n.d]);
+          if (n.d >= 2) r = Math.max(2, Math.min(r, nodes[n.p].gmin * .4));
+          n.sr = r;
           if (n.d <= 2 || n.inpath || n.kid) brillo(n.sx, n.sy, r * 3.6, n.c, .32 * n.al);
           g.fillStyle = 'rgba(' + n.c + ',' + n.al + ')'; g.beginPath(); g.arc(n.sx, n.sy, r, 0, TAU); g.fill();
           if (n.d <= 2 || n.inpath || n.kid) { g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,' + .55 * n.al + ')'; g.stroke(); }
@@ -254,27 +262,43 @@ var CFG = {
         }
       });
       // nodo central
-      var rc = clamp(46 * cz, 11, 70); raiz.sr = rc;
+      var rc = clamp(46 * cz, 13, 70); raiz.sr = rc;
       brillo(raiz.sx, raiz.sy, rc * 4.2, '120,230,230', .5);
       g.lineWidth = Math.max(2, rc * .13); g.strokeStyle = 'rgba(120,235,225,.75)'; g.beginPath(); g.arc(raiz.sx, raiz.sy, rc * 1.22, 0, TAU); g.stroke();
       g.fillStyle = '#f6fbff'; g.beginPath(); g.arc(raiz.sx, raiz.sy, rc, 0, TAU); g.fill();
 
-      // etiquetas
+      // etiquetas (el tamaño de letra crece con el zoom)
       cajas = [];
+      var zb = sel ? (zFoco || zAjuste()) : zAjuste(), zrel = cz / zb, fk = clamp(Math.pow(zrel, .4), 1, 1.9);
+      var fsMin = W < 600 ? 12 : 11;
       if (cz < zAjuste() * 1.6 && !sel) {
-        if (labels) { g.font = '600 10px "Chakra Petch", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-          temaN.forEach(function (t) { g.lineWidth = 3; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(pad(t.t), t.sx, t.sy - t.sr - 8); g.fillStyle = '#f1f5f9'; g.fillText(pad(t.t), t.sx, t.sy - t.sr - 8); }); }
+        if (labels) { g.font = '600 ' + (fsMin + 2) + 'px \"Chakra Petch\", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          temaN.forEach(function (t) { g.lineWidth = 3; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(pad(t.t), t.sx, t.sy - t.sr - 9); g.fillStyle = '#f1f5f9'; g.fillText(pad(t.t), t.sx, t.sy - t.sr - 9); }); }
       } else {
         if (sel) {
-          rotular(sel, 14, true, true, 'der');
-          var a2 = nodes[sel.p]; for (var k = 0; a2 && a2.p >= 0 && k < 4; a2 = nodes[a2.p], k++) rotular(a2, 11, false, false, 'der');
+          rotular(sel, 14 * fk + (fsMin - 11), true, true, 'der');
+          var a2 = nodes[sel.p]; for (var k = 0; a2 && a2.p >= 0 && k < 4; a2 = nodes[a2.p], k++) rotular(a2, fsMin * fk, false, false, 'der');
           if (labels) {
-            if (sel.ch.length > 3) sel.ch.forEach(function (c) { radial(c, 11); });
-            else sel.ch.forEach(function (c) { rotular(c, 11, false, false, 'arr'); });
+            if (sel.ch.length > 3) sel.ch.forEach(function (c) { radial(c, fsMin * fk); });
+            else sel.ch.forEach(function (c) { rotular(c, fsMin * fk, false, false, 'arr'); });
           }
         }
+        /* zoom libre: más conceptos con nombre conforme te acercas */
+        if (labels && !tour) {
+          var lim = sel ? 1.5 : 1, ext = [];
+          for (i = 1; i < nodes.length; i++) {
+            n = nodes[i];
+            if (n === sel || (sel && (n.inpath || n.kid)) || n.al < .2) continue;
+            if (sel && n.t !== sel.t) continue;
+            if (n.sx < -20 || n.sx > W + 20 || n.sy < 40 || n.sy > H - 40) continue;
+            var need = sel ? lim : [0, 1.6, 2.6, 4, 6][n.d];
+            if (zrel >= need) ext.push(n);
+          }
+          ext.sort(function (u, v) { return u.d - v.d; });
+          ext.slice(0, 160).forEach(function (m) { rotular(m, fsMin * fk, m.d === 1, false, 'arr'); });
+        }
       }
-      if (hover && hover !== sel) { cajas = []; rotular(hover, 12, true, true, 'arr'); }
+      if (hover && hover !== sel) { cajas = []; rotular(hover, 12 * fk, true, true, 'arr'); }
     }
 
     function cuadro(ts) {
