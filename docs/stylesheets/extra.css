@@ -64,3 +64,11 @@ body:has(.cosmos) .md-content__inner::before, body:has(.cosmos) .md-content__inn
 .cosmos__acc a, .cosmos__acc button { padding: .32rem .8rem; border-radius: 999px; border: 1px solid var(--c); background: transparent; color: #fff; font-size: .72rem; font-weight: 600; }
 .md-typeset .cosmos__acc a.prim, .cosmos__acc a.prim { background: var(--c); color: #0b0618; }
 .cosmos__noscript { position: absolute; inset: 0; background: #03050a; padding: 1rem; overflow: auto; z-index: 5; }
+
+/* giro de la vista */
+.cosmos__rot { position: absolute; right: 12px; top: 56px; z-index: 4; display: flex; flex-direction: column; gap: .4rem; }
+.cosmos__rot button {
+  width: 2.3rem; height: 2.3rem; border-radius: 50%; border: 1px solid rgba(139, 92, 246, .65); background: rgba(8, 5, 22, .82);
+  color: #e7defc; font-size: 1.15rem; line-height: 1; backdrop-filter: blur(6px);
+}
+.cosmos__rot button:hover { background: rgba(124, 58, 237, .55); }

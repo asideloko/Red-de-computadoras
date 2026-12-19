@@ -83,15 +83,23 @@ var CFG = {
     function enfocar(n) {
       vista();
       if (!n) { tgt.rot = 0; tgt.cx = 0; tgt.cy = 0; tgt.z = zFoco = zAjuste(); return; }
-      var rot = -Math.PI / 2 - Math.atan2(n.y, n.x), c = Math.cos(rot), s = Math.sin(rot);
-      var pts = [n].concat(n.ch.length ? n.ch : [nodes[n.p]]), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      pts.forEach(function (p) {
-        var rx = p.x * c - p.y * s, ry = p.x * s + p.y * c;
-        x0 = Math.min(x0, rx); x1 = Math.max(x1, rx); y0 = Math.min(y0, ry); y1 = Math.max(y1, ry);
-      });
-      var aire = n.ch.length > 3 ? 120 : 40, bw = x1 - x0 + 70, bh = y1 - y0 + 70, rcx = (x0 + x1) / 2, rcy = (y0 + y1) / 2;
-      var z = clamp(Math.min(vp.w * .9 / bw, (vp.h - aire) * .9 / bh), zAjuste() * 1.25, 16);
-      rcy -= (aire / 2) / z;
+      var rot = -Math.atan2(n.y, n.x), c = Math.cos(rot), s = Math.sin(rot);
+      /* la rama apunta hacia la derecha: sus etiquetas quedan en horizontal y legibles */
+      var kids = n.ch.length ? n.ch : [n], pts = [n].concat(n.ch.length ? n.ch : [nodes[n.p]]);
+      function caja(arr) {
+        var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        arr.forEach(function (p) {
+          var rx = p.x * c - p.y * s, ry = p.x * s + p.y * c;
+          x0 = Math.min(x0, rx); x1 = Math.max(x1, rx); y0 = Math.min(y0, ry); y1 = Math.max(y1, ry);
+        });
+        return [x0, x1, y0, y1];
+      }
+      var B = caja(pts), K = caja(kids), lab = Math.min(vp.w * .42, 190), aire = 24;
+      var bh = Math.max(B[3] - B[2], K[3] - K[2]) + 60, zh = (vp.h - aire) * .9 / bh, z, rcx;
+      var cabe = (B[1] - B[0] + 50) * zh + lab <= vp.w * .92;
+      if (cabe) { z = clamp(zh, zAjuste() * 1.25, 16); rcx = (B[0] + B[1]) / 2 + (lab / 2) / z; }
+      else { z = clamp(Math.min(zh, (vp.w - lab - 56) / Math.max(K[1] - K[0] + 20, 20)), zAjuste() * 1.25, 16); rcx = K[0] + (vp.ax - 34) / z; }
+      var rcy = (B[2] + B[3]) / 2;
       tgt.rot = rot; tgt.cx = rcx * c + rcy * s; tgt.cy = -rcx * s + rcy * c; tgt.z = z; zFoco = z;
     }
     function proy(x, y) {
@@ -192,8 +200,10 @@ var CFG = {
     function radial(n, fs) {
       var a = nodes[n.p], ang = Math.atan2(n.sy - a.sy, n.sx - a.sx), izq = Math.cos(ang) < 0;
       g.font = '500 ' + fs + 'px "Chakra Petch", system-ui, sans-serif';
-      var t = recortar(n.l, 120 * fs / 11);
-      g.save(); g.translate(n.sx, n.sy); g.rotate(izq ? ang + Math.PI : ang);
+      var hor0 = Math.abs(Math.cos(ang)) > .35, room = (izq ? n.sx : W - n.sx) - (n.sr || 4) - 16;
+      var t = recortar(n.l, hor0 ? Math.max(120 * fs / 11, Math.min(room, 300)) : 120 * fs / 11);
+      var hor = Math.abs(Math.cos(ang)) > .35; /* rama de lado: texto plano; rama vertical: texto a lo largo de la rama */
+      g.save(); g.translate(n.sx, n.sy); g.rotate(hor ? 0 : (izq ? ang + Math.PI : ang));
       g.textAlign = izq ? 'right' : 'left'; g.textBaseline = 'middle';
       var off = (n.sr + 7) * (izq ? -1 : 1);
       g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(t, off, 0);
@@ -276,7 +286,7 @@ var CFG = {
           temaN.forEach(function (t) { g.lineWidth = 3; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(pad(t.t), t.sx, t.sy - t.sr - 9); g.fillStyle = '#f1f5f9'; g.fillText(pad(t.t), t.sx, t.sy - t.sr - 9); }); }
       } else {
         if (sel) {
-          rotular(sel, 14 * fk + (fsMin - 11), true, true, 'der');
+          if (sel.sx > 6 && sel.sx < W - 6) rotular(sel, 14 * fk + (fsMin - 11), true, true, 'der');
           var a2 = nodes[sel.p]; for (var k = 0; a2 && a2.p >= 0 && k < 4; a2 = nodes[a2.p], k++) rotular(a2, fsMin * fk, false, false, 'der');
           if (labels) {
             if (sel.ch.length > 3) sel.ch.forEach(function (c) { radial(c, fsMin * fk); });
@@ -322,10 +332,11 @@ var CFG = {
       });
       return best;
     }
-    var ptr = {}, np = 0, moved = 0, pd = 0;
+    var ptr = {}, np = 0, moved = 0, pd = 0, pa = 0;
     cv.addEventListener('pointerdown', function (e) {
       ptr[e.pointerId] = { x: e.clientX, y: e.clientY }; np = Object.keys(ptr).length; moved = 0;
-      if (np === 2) { var v = Object.keys(ptr).map(function (k2) { return ptr[k2]; }); pd = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y); }
+      ptr[e.pointerId].gira = e.button === 2 || e.shiftKey;
+      if (np === 2) { var v = Object.keys(ptr).map(function (k2) { return ptr[k2]; }); pd = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y); pa = Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x); }
       try { cv.setPointerCapture(e.pointerId); } catch (x) {}
     });
     cv.addEventListener('pointermove', function (e) {
@@ -334,8 +345,11 @@ var CFG = {
       var dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
       if (np >= 2) {
         var v = Object.keys(ptr).map(function (k2) { return ptr[k2]; }), d = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y);
-        if (pd) { var f = d / pd, z2 = clamp(cam.z * f, zAjuste() * .8, 40); tgt.z = cam.z = z2; } pd = d; return;
+        if (pd) { var f = d / pd, z2 = clamp(cam.z * f, zAjuste() * .8, 40); tgt.z = cam.z = z2; } pd = d;
+        var an = Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x), da = Math.atan2(Math.sin(an - pa), Math.cos(an - pa));
+        cam.rot += da; tgt.rot = cam.rot; tgt.cx = cam.cx; tgt.cy = cam.cy; pa = an; parar(); return;
       }
+      if (q.gira) { cam.rot += dx * .008; tgt.rot = cam.rot; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; parar(); return; }
       if (moved > 6) {
         var c = Math.cos(cam.rot), s = Math.sin(cam.rot), wx = (dx * c + dy * s) / cam.z, wy = (-dx * s + dy * c) / cam.z;
         cam.cx -= wx; cam.cy -= wy; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.rot = cam.rot; parar();
@@ -343,16 +357,30 @@ var CFG = {
     });
     function soltar(e) {
       var antes = np; delete ptr[e.pointerId]; np = Object.keys(ptr).length;
-      if (antes === 1 && moved < 8) { var n = buscar(e); parar(); if (n) seleccionar(n); else if (sel) reiniciar(); }
+      if (antes === 1 && moved < 8 && !e.shiftKey && e.button !== 2) { var n = buscar(e); parar(); if (n) seleccionar(n); else if (sel) reiniciar(); }
     }
     cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', function (e) { delete ptr[e.pointerId]; np = Object.keys(ptr).length; });
     cv.addEventListener('pointerleave', function () { hover = null; });
-    cv.addEventListener('wheel', function (e) { e.preventDefault(); var z2 = clamp(cam.z * Math.exp(-e.deltaY * .0015), zAjuste() * .8, 40); tgt.z = z2; }, { passive: false });
+    cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    cv.addEventListener('wheel', function (e) { e.preventDefault();
+      if (e.shiftKey) { tgt.rot = cam.rot + (e.deltaY || e.deltaX) * .003; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; return; }
+      var z2 = clamp(cam.z * Math.exp(-e.deltaY * .0015), zAjuste() * .8, 40); tgt.z = z2; }, { passive: false });
     btnRamas.addEventListener('click', function () { var ab = panel.hidden; panel.hidden = !ab; btnRamas.setAttribute('aria-expanded', ab ? 'true' : 'false'); });
     lista.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; parar(); seleccionar(temaN[+b.getAttribute('data-k')]);
       if (window.innerWidth < 900) { panel.hidden = true; btnRamas.setAttribute('aria-expanded', 'false'); }
     });
+    var rotBox = document.createElement('div'); rotBox.className = 'cosmos__rot';
+    [['⟲', 'Girar a la izquierda', -1], ['⟳', 'Girar a la derecha', 1], ['⇥', 'Orientar la rama en horizontal', 0]].forEach(function (d) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = d[0]; b.title = b.ariaLabel = d[1];
+      b.addEventListener('click', function () {
+        parar();
+        if (d[2]) { tgt.rot = cam.rot + d[2] * Math.PI / 8; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; }
+        else if (sel) enfocar(sel); else { tgt.rot = 0; }
+      });
+      rotBox.appendChild(b);
+    });
+    root.appendChild(rotBox);
     bIni.addEventListener('click', function () { parar(); reiniciar(); });
     bRec.addEventListener('click', recorrido);
     bEti.addEventListener('click', function () { labels = !labels; bEti.setAttribute('aria-pressed', labels ? 'true' : 'false'); });
