@@ -54,7 +54,7 @@ var CFG = {
     /* ── estado ── */
     var W = 0, H = 0, vp = { w: 0, h: 0, ax: 0, ay: 0 };
     var cam = { cx: 0, cy: 0, rot: 0, z: .3 }, tgt = { cx: 0, cy: 0, rot: 0, z: .3 };
-    var sel = null, hover = null, labels = true, tour = null, time = 0, last = 0, zFoco = 0;
+    var sel = null, hover = null, labels = true, tour = null, time = 0, last = 0, zFoco = 0, forzarH = false;
     var neb = temaN.map(function () { return { a: .09, t: .09 }; });
     var estrellas = [], i;
     for (i = 0; i < 90; i++) estrellas.push({ x: Math.random(), y: Math.random(), s: .3 + Math.random() * .9, p: Math.random() * TAU });
@@ -85,23 +85,22 @@ var CFG = {
     function enfocar(n) {
       vista();
       if (!n) { tgt.rot = 0; tgt.cx = 0; tgt.cy = 0; tgt.z = zFoco = zAjuste(); return; }
-      var rot = -Math.atan2(n.y, n.x), c = Math.cos(rot), s = Math.sin(rot);
-      /* la rama apunta hacia la derecha: sus etiquetas quedan en horizontal y legibles */
-      var kids = n.ch.length ? n.ch : [n], pts = [n].concat(n.ch.length ? n.ch : [nodes[n.p]]);
-      function caja(arr) {
-        var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-        arr.forEach(function (p) {
-          var rx = p.x * c - p.y * s, ry = p.x * s + p.y * c;
-          x0 = Math.min(x0, rx); x1 = Math.max(x1, rx); y0 = Math.min(y0, ry); y1 = Math.max(y1, ry);
-        });
-        return [x0, x1, y0, y1];
-      }
-      var B = caja(pts), K = caja(kids), lab = Math.min(vp.w * .42, 190), aire = 24;
-      var bh = Math.max(B[3] - B[2], K[3] - K[2]) + 60, zh = (vp.h - aire) * .9 / bh, z, rcx;
-      var cabe = (B[1] - B[0] + 50) * zh + lab <= vp.w * .92;
-      if (cabe) { z = clamp(zh, zAjuste() * 1.25, 16); rcx = (B[0] + B[1]) / 2 + (lab / 2) / z; }
-      else { z = clamp(Math.min(zh, (vp.w - lab - 56) / Math.max(K[1] - K[0] + 20, 20)), zAjuste() * 1.25, 16); rcx = K[0] + (vp.ax - 34) / z; }
-      var rcy = (B[2] + B[3]) / 2;
+      /* se encuadra la rama completa (el nodo y todos sus descendientes); en el recorrido, el nodo y sus secciones */
+      var th = Math.atan2(n.y, n.x), horiz = tour || forzarH || vp.w > vp.h * 1.1;
+      var rot = horiz ? -th : -Math.PI / 2 - th, c = Math.cos(rot), s = Math.sin(rot);
+      var pts = [n];
+      if (!n.ch.length) pts.push(nodes[n.p]);
+      else if (tour) pts = pts.concat(n.ch);
+      else (function rec(m) { m.ch.forEach(function (k) { pts.push(k); rec(k); }); })(n);
+      var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      pts.forEach(function (q) {
+        var rx = q.x * c - q.y * s, ry = q.x * s + q.y * c;
+        x0 = Math.min(x0, rx); x1 = Math.max(x1, rx); y0 = Math.min(y0, ry); y1 = Math.max(y1, ry);
+      });
+      var lab = tour ? Math.min(vp.w * .42, 190) : 0, mrg = 28;
+      var aw = vp.w - 2 * mrg - lab, ah = vp.h - 2 * mrg;
+      var z = clamp(Math.min(aw / (x1 - x0 + 30), ah / (y1 - y0 + 30)), zAjuste() * 1.25, 16);
+      var rcx = (x0 + x1) / 2 + (lab / 2) / z, rcy = (y0 + y1) / 2;
       tgt.rot = rot; tgt.cx = rcx * c + rcy * s; tgt.cy = -rcx * s + rcy * c; tgt.z = z; zFoco = z;
     }
     function proy(x, y) {
@@ -111,15 +110,15 @@ var CFG = {
 
     /* ── selección ── */
     function marcar() {
-      nodes.forEach(function (n) { n.inpath = false; n.kid = false; });
+      nodes.forEach(function (n) { n.inpath = false; n.kid = false; n.sub = false; });
       for (var a = sel; a; a = a.p >= 0 ? nodes[a.p] : null) a.inpath = true;
-      if (sel) sel.ch.forEach(function (k) { k.kid = true; });
+      if (sel) { sel.ch.forEach(function (k) { k.kid = true; }); (function rec(m) { m.ch.forEach(function (k) { k.sub = true; rec(k); }); })(sel); }
       nodes.forEach(function (n) {
         var t;
         if (n === raiz) t = 1;
         else if (!sel) t = n.d <= 3 ? .86 : .6;
         else if (n.inpath || n.kid) t = 1;
-        else if (nodes[n.p].kid) t = tour ? .08 : .55;
+        else if (n.sub) t = tour ? .08 : .9;
         else if (n.t === sel.t) t = tour ? .06 : .22;
         else t = .07;
         n.tal = t;
@@ -186,7 +185,9 @@ var CFG = {
     }
     function rotular(n, fs, bold, forzar, lado) {
       g.font = (bold ? '700 ' : '500 ') + fs + 'px "Chakra Petch", system-ui, sans-serif';
-      var t = recortar(n.l, 170 * fs / 11), w = g.measureText(t).width, opts = lado === 'der'
+      var t = recortar(n.l, 170 * fs / 11), w = g.measureText(t).width, opts = lado === 'sup'
+        ? [[Math.max(8, n.sx - n.sr), n.sy - n.sr - 26 - fs, 'left']]
+        : lado === 'der'
         ? [[n.sx + n.sr + 7, n.sy - fs / 2, 'left'], [n.sx - n.sr - 7 - w, n.sy - fs / 2, 'left']]
         : [[n.sx - w / 2, n.sy - n.sr - 8 - fs, 'center'], [n.sx - w / 2, n.sy + n.sr + 6, 'center'], [n.sx + n.sr + 7, n.sy - fs / 2, 'left']];
       for (var k = 0; k < opts.length + (forzar ? 1 : 0); k++) {
@@ -200,13 +201,14 @@ var CFG = {
       }
     }
 
+    var radH = true;
     function radial(n, fs) {
-      var a = nodes[n.p], ang = Math.atan2(n.sy - a.sy, n.sx - a.sx), izq = Math.cos(ang) < 0;
+      var a = nodes[n.p], ang = radH ? Math.atan2(n.sy - a.sy, n.sx - a.sx) : -Math.PI / 2, izq = Math.cos(ang) < 0;
       g.font = '500 ' + fs + 'px "Chakra Petch", system-ui, sans-serif';
-      var hor0 = Math.abs(Math.cos(ang)) > .35, room = (izq ? n.sx : W - n.sx) - (n.sr || 4) - 16;
+      var hor0 = radH, room = (izq ? n.sx : W - n.sx) - (n.sr || 4) - 16;
       var t = recortar(n.l, hor0 ? Math.max(120 * fs / 11, Math.min(room, 300)) : 120 * fs / 11);
-      var hor = Math.abs(Math.cos(ang)) > .35; /* rama de lado: texto plano; rama vertical: texto a lo largo de la rama */
-      g.save(); g.translate(n.sx, n.sy); g.rotate(hor ? 0 : (izq ? ang + Math.PI : ang));
+      var hor = radH; /* rama de lado: texto plano; rama vertical: textos paralelos, de abajo hacia arriba */
+      g.save(); g.translate(n.sx, n.sy); g.rotate(hor ? 0 : ang);
       g.textAlign = izq ? 'right' : 'left'; g.textBaseline = 'middle';
       var off = (n.sr + 7) * (izq ? -1 : 1);
       g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(t, off, 0);
@@ -287,7 +289,7 @@ var CFG = {
       g.lineCap = 'round';
       for (i = 1; i < nodes.length; i++) {
         n = nodes[i]; var a = nodes[n.p], ea = Math.min(n.al, a.al); if (ea < .04) continue;
-        var hi = n.inpath || a === sel;
+        var hi = n.inpath || a === sel || (n.sub && !tour);
         if (hi) { g.strokeStyle = 'rgba(' + n.c + ',.95)'; g.lineWidth = clamp(1.4 * Math.pow(cz, .4), 1.4, 3.4); }
         else { g.strokeStyle = 'rgba(205,225,232,' + (.3 * ea) + ')'; g.lineWidth = .8; }
         g.beginPath(); g.moveTo(a.sx, a.sy); g.lineTo(n.sx, n.sy); g.stroke();
@@ -300,7 +302,7 @@ var CFG = {
         g.moveTo(a.sx + (d.n.sx - a.sx) * t0, a.sy + (d.n.sy - a.sy) * t0); g.lineTo(a.sx + (d.n.sx - a.sx) * t1, a.sy + (d.n.sy - a.sy) * t1); g.stroke();
       });
       else nodes.forEach(function (n2, k) {
-        if (!(n2.inpath || n2.kid) || n2.p < 0) return;
+        if (!(n2.inpath || n2.kid || (n2.sub && !tour)) || n2.p < 0) return;
         var a = nodes[n2.p], t = (time * .5 + k * .137) % 1;
         brillo(a.sx + (n2.sx - a.sx) * t, a.sy + (n2.sy - a.sy) * t, 9, n2.c, .9);
       });
@@ -315,7 +317,7 @@ var CFG = {
           var r = clamp(base[n.d] * sz, 2, maxr[n.d]);
           if (n.d >= 1) r = Math.max(2, Math.min(r, nodes[n.p].gmin * .4));
           n.sr = r;
-          if (n.d <= 2 || n.inpath || n.kid) brillo(n.sx, n.sy, r * 3.6, n.c, .32 * n.al);
+          if (n.d <= 2 || n.inpath || n.kid || n.sub) brillo(n.sx, n.sy, r * 3.6, n.c, .32 * n.al);
           g.fillStyle = 'rgba(' + n.c + ',' + n.al + ')'; g.beginPath(); g.arc(n.sx, n.sy, r, 0, TAU); g.fill();
           if (n.d <= 2 || n.inpath || n.kid) { g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,' + .55 * n.al + ')'; g.stroke(); }
           if (n === sel || n === hover) { g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,255,255,' + (.7 + .3 * Math.sin(time * 5)) + ')'; g.beginPath(); g.arc(n.sx, n.sy, r + 5, 0, TAU); g.stroke(); }
@@ -336,10 +338,11 @@ var CFG = {
           temaN.forEach(function (t) { g.lineWidth = 3; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(pad(t.t), t.sx, t.sy - t.sr - 9); g.fillStyle = '#f1f5f9'; g.fillText(pad(t.t), t.sx, t.sy - t.sr - 9); }); }
       } else {
         if (sel) {
-          if (sel.sx > 6 && sel.sx < W - 6) rotular(sel, 14 * fk + (fsMin - 11), true, true, 'der');
+          var vx = 0, vy = 0; sel.ch.forEach(function (c) { vx += c.sx - sel.sx; vy += c.sy - sel.sy; }); radH = Math.abs(vx) >= Math.abs(vy);
+          if (sel.sx > 6 && sel.sx < W - 6) rotular(sel, 14 * fk + (fsMin - 11), true, true, radH && sel.ch.length ? 'sup' : 'der');
           var a2 = nodes[sel.p]; for (var k = 0; a2 && a2.p >= 0 && k < 4; a2 = nodes[a2.p], k++) rotular(a2, fsMin * fk, false, false, 'der');
           if (labels) {
-            if (sel.ch.length > 3) sel.ch.forEach(function (c) { radial(c, fsMin * fk); });
+            if (sel.ch.length > 3) { var fsr = Math.min(fsMin * fk, (sel.gmin || 99) * .9); if (fsr >= 9) sel.ch.forEach(function (c) { radial(c, fsr); }); }
             else sel.ch.forEach(function (c) { rotular(c, fsMin * fk, false, false, 'arr'); });
           }
         }
@@ -466,12 +469,12 @@ var CFG = {
       if (window.innerWidth < 900) { panel.hidden = true; btnRamas.setAttribute('aria-expanded', 'false'); }
     });
     var rotBox = document.createElement('div'); rotBox.className = 'cosmos__rot';
-    [['⟲', 'Girar a la izquierda', -1], ['⟳', 'Girar a la derecha', 1], ['⇥', 'Orientar la rama en horizontal', 0]].forEach(function (d) {
+    [['⟲', 'Girar a la izquierda', -1], ['⟳', 'Girar a la derecha', 1], ['⇥', 'Alternar: rama en horizontal o vertical', 0]].forEach(function (d) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = d[0]; b.title = b.ariaLabel = d[1];
       b.addEventListener('click', function () {
         parar();
         if (d[2]) { tgt.rot = cam.rot + d[2] * Math.PI / 8; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; }
-        else if (sel) enfocar(sel); else { tgt.rot = 0; }
+        else if (sel) { forzarH = !forzarH; enfocar(sel); } else { tgt.rot = 0; }
       });
       rotBox.appendChild(b);
     });
