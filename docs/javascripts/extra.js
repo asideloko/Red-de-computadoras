@@ -48,6 +48,8 @@ var CFG = {
       repartir(t, c0 - sec / 2 + sec * .07, c0 + sec / 2 - sec * .07);
     });
     var total = nodes.length - 1 - temaN.length;
+    /* física: cada nodo conserva su posición base (hx, hy) y flota alrededor de ella */
+    nodes.forEach(function (n, k) { n.hx = n.x; n.hy = n.y; n.ox = 0; n.oy = 0; n.vx = 0; n.vy = 0; n.f1 = .25 + Math.random() * .35; n.f2 = .2 + Math.random() * .3; n.ph = Math.random() * TAU; n.pq = Math.random() * TAU; });
 
     /* ── estado ── */
     var W = 0, H = 0, vp = { w: 0, h: 0, ax: 0, ay: 0 };
@@ -146,6 +148,7 @@ var CFG = {
     function seleccionar(n) {
       if (!n || n === raiz) { reiniciar(); return; }
       sel = n; marcar(); cardPintar(); enfocar(n);
+      onda(n.x, n.y, 140, 150, n);
     }
     function reiniciar() { sel = null; marcar(); cardPintar(); enfocar(null); }
 
@@ -232,6 +235,10 @@ var CFG = {
         var bx = (p.u - .5) * Ws, by = (p.v - .5) * Hs, zs = Math.pow(zr, .06 + .12 * Math.min(zz, 1.5));
         var x = bx * ca - by * sa, y = bx * sa + by * ca;
         x = x * zs - (cam.cx * c - cam.cy * s) * cz * zz * .3; y = y * zs - (cam.cx * s + cam.cy * c) * cz * zz * .3;
+        /* corriente constante: deriva en una dirección y ondulación tipo remolino, más rápida cuanto más cerca */
+        var vel = 5 + 15 * Math.min(zz, 1.6);
+        x += time * vel * .86 + Math.sin(time * .27 + p.v * 7) * 16 * (.4 + zz);
+        y -= time * vel * .5 + Math.cos(time * .23 + p.u * 7) * 16 * (.4 + zz);
         x = mod(x + Ws / 2, Ws) - m; y = mod(y + Hs / 2, Hs) - m;
         g.globalAlpha = alfa; g.drawImage(SPR[p.c], x - tam / 2, y - tam / 2, tam, tam);
       }
@@ -356,6 +363,44 @@ var CFG = {
       vineta(o);
     }
 
+    /* ── física de los nodos (flotación, empuje del cursor y ondas) ── */
+    var puntero = { x: 0, y: 0, vx: 0, vy: 0, t: 0 };
+    function aMundo(x, y) {
+      var u = (x - vp.ax) / cam.z, v = (y - vp.ay) / cam.z, c = Math.cos(cam.rot), s = Math.sin(cam.rot);
+      return { x: cam.cx + u * c + v * s, y: cam.cy - u * s + v * c };
+    }
+    function onda(wx, wy, fuerza, radioPx, salvo) {
+      var R = radioPx / cam.z;
+      for (var k = 1; k < nodes.length; k++) {
+        var n = nodes[k]; if (n === salvo) continue;
+        var dx = n.x - wx, dy = n.y - wy, d = Math.hypot(dx, dy);
+        if (d < R && d > .01) { var f = Math.pow(1 - d / R, 2) * fuerza / cam.z; n.vx += dx / d * f; n.vy += dy / d * f; }
+      }
+    }
+    function fisica(dt) {
+      if (reduce) return;
+      var cz = cam.z, amp = Math.min(30, 4.5 / cz), k = 16, am = Math.exp(-dt * 2.6), i, n, a, tx, ty;
+      var R = 80 / cz, wp = puntero.t > 0 ? aMundo(puntero.x, puntero.y) : null;
+      if (puntero.t > 0) puntero.t -= dt;
+      for (i = 1; i < nodes.length; i++) {
+        n = nodes[i]; a = nodes[n.p];
+        var da = n.d === 1 ? .5 : n.d === 2 ? .9 : 1.2;
+        tx = Math.sin(time * n.f1 + n.ph) * amp * da + (n.p > 0 ? a.ox * .55 : 0);
+        ty = Math.cos(time * n.f2 + n.pq) * amp * da + (n.p > 0 ? a.oy * .55 : 0);
+        n.vx += ((tx - n.ox) * k) * dt; n.vy += ((ty - n.oy) * k) * dt;
+        if (wp) {
+          var dx = n.x - wp.x, dy = n.y - wp.y, d = Math.hypot(dx, dy);
+          if (d < R) { var f = Math.pow(1 - d / R, 2) * dt * 30; n.vx += (puntero.vx * 10 + (d > .01 ? dx / d : 0) * 30 / cz) * f; n.vy += (puntero.vy * 10 + (d > .01 ? dy / d : 0) * 30 / cz) * f; }
+        }
+        n.vx *= am; n.vy *= am;
+        n.ox += n.vx * dt; n.oy += n.vy * dt;
+        var m = Math.hypot(n.ox, n.oy), mx = 60 / cz;
+        if (m > mx) { n.ox *= mx / m; n.oy *= mx / m; }
+        n.x = n.hx + n.ox; n.y = n.hy + n.oy;
+      }
+      puntero.vx *= .8; puntero.vy *= .8;
+    }
+
     function cuadro(ts) {
       if (!document.body.contains(cv)) return;
       var dt = Math.min(.05, (ts - last) / 1000 || .016); last = ts; time += reduce ? 0 : dt;
@@ -364,7 +409,7 @@ var CFG = {
       var ka = Math.min(1, dt * 6);
       nodes.forEach(function (n) { n.al += (n.tal - n.al) * ka; });
       neb.forEach(function (o) { o.a += (o.t - o.a) * ka * .6; });
-      dibujar(); requestAnimationFrame(cuadro);
+      fisica(dt); dibujar(); requestAnimationFrame(cuadro);
     }
 
     /* ── interacción ── */
@@ -386,7 +431,12 @@ var CFG = {
     });
     cv.addEventListener('pointermove', function (e) {
       var q = ptr[e.pointerId];
-      if (!q) { hover = buscar(e); cv.style.cursor = hover ? 'pointer' : 'grab'; return; }
+      if (!q) {
+        hover = buscar(e); cv.style.cursor = hover ? 'pointer' : 'grab';
+        var rr = cv.getBoundingClientRect(), px = e.clientX - rr.left, py = e.clientY - rr.top;
+        if (puntero.t > 0) { puntero.vx = (px - puntero.x) / cam.z * .6; puntero.vy = (py - puntero.y) / cam.z * .6; var cs = Math.cos(cam.rot), sn = Math.sin(cam.rot), ux = puntero.vx, uy = puntero.vy; puntero.vx = ux * cs + uy * sn; puntero.vy = -ux * sn + uy * cs; }
+        puntero.x = px; puntero.y = py; puntero.t = .25; return;
+      }
       var dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
       if (np >= 2) {
         var v = Object.keys(ptr).map(function (k2) { return ptr[k2]; }), d = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y);
@@ -405,7 +455,7 @@ var CFG = {
       if (antes === 1 && moved < 8 && !e.shiftKey && e.button !== 2) { var n = buscar(e); parar(); if (n) seleccionar(n); else if (sel) reiniciar(); }
     }
     cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', function (e) { delete ptr[e.pointerId]; np = Object.keys(ptr).length; });
-    cv.addEventListener('pointerleave', function () { hover = null; });
+    cv.addEventListener('pointerleave', function () { hover = null; puntero.t = 0; });
     cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     cv.addEventListener('wheel', function (e) { e.preventDefault();
       if (e.shiftKey) { tgt.rot = cam.rot + (e.deltaY || e.deltaX) * .003; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; return; }
@@ -446,4 +496,3 @@ var CFG = {
   else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
 })();
-
