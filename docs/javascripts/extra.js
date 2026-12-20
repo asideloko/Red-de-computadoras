@@ -1,9 +1,11 @@
 /* Portada NETWORKING · mapa esférico de conocimiento
-   Edita solo este bloque para conectar tus dos repositorios. */
+   Edita solo este bloque para conectar los dos sitios desplegados (GitHub Pages, no los repositorios).
+   Ambos sitios se publican con use_directory_urls = false, así que las páginas terminan en .html. */
 var CFG = {
-  libro: 'https://asideloko.github.io/Fundamentos-de-Redes/',       // sitio del libro (se añade tema-NN/#sección)
-  laboratorios: 'https://asideloko.github.io/Networking-Lab/',      // sitio de laboratorios
-  rutaLaboratorio: ''   // p. ej. 'laboratorio-{nn}/' para enlazar cada tema con su laboratorio; vacío = página principal
+  libro: 'https://asideloko.github.io/Fundamentos-de-Redes/',                    // portada del libro desplegado
+  libroTemas: 'https://asideloko.github.io/Fundamentos-de-Redes/01-TEMAS/',      // a esto se añade tema-NN.html#sección (campo u de cada nodo)
+  laboratorios: 'https://asideloko.github.io/Networking-Lab/',                   // portada de laboratorios desplegado
+  rutaLaboratorio: '02-LABORATORIOS/lab-{nn}/index.html'                         // laboratorio del tema NN
 };
 
 (function () {
@@ -12,7 +14,7 @@ var CFG = {
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function rgb(h) { var n = parseInt(h.slice(1), 16); return (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255); }
-  function urlLibro(u) { return CFG.libro + u; }
+  function urlLibro(u) { return CFG.libroTemas + u; }
   function urlLab(n) { return CFG.laboratorios + (CFG.rutaLaboratorio ? CFG.rutaLaboratorio.replace('{nn}', pad(n)) : ''); }
 
   function cosmos(root) {
@@ -138,7 +140,7 @@ var CFG = {
         var b = document.createElement('button'); b.type = 'button'; b.textContent = n.l; b.addEventListener('click', function () { parar(); seleccionar(n); }); ch.appendChild(b);
       });
       var l1 = document.createElement('a'); l1.className = 'prim'; l1.href = urlLibro(sel.u); l1.textContent = sel.d === 1 ? 'Leer el tema →' : 'Abrir sección →'; ac.appendChild(l1);
-      if (sel.d === 1) { var l2 = document.createElement('a'); l2.href = urlLab(sel.t); l2.textContent = 'Laboratorios →'; ac.appendChild(l2); }
+      var l2 = document.createElement('a'); l2.href = urlLab(sel.t); l2.textContent = 'Laboratorio ' + pad(sel.t) + ' →'; ac.appendChild(l2);
       var up = document.createElement('button'); up.type = 'button'; up.textContent = '↑ Subir';
       up.addEventListener('click', function () { parar(); var pp = nodes[sel.p]; if (pp === raiz) reiniciar(); else seleccionar(pp); }); ac.appendChild(up);
       card.appendChild(s); card.appendChild(st); if (lista2.length) card.appendChild(ch); card.appendChild(ac);
