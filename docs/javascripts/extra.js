@@ -24,6 +24,7 @@ var CFG = {
     var card = root.querySelector('.cosmos__card'), sub = root.querySelector('[data-sub]'), bar = root.querySelector('.cosmos__barra');
     var bRec = root.querySelector('[data-recorrido]'), bEti = root.querySelector('[data-etiquetas]'), bIni = root.querySelector('[data-inicio]');
     root.querySelector('[data-libro]').href = CFG.libro; root.querySelector('[data-lab]').href = CFG.laboratorios;
+    /* reduce-motion no congela el fondo (en muchos Windows está activo sin que el usuario lo sepa): solo lo hace más lento */
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     /* ── nodos y diseño radial ── */
@@ -50,18 +51,21 @@ var CFG = {
       repartir(t, c0 - sec / 2 + sec * .07, c0 + sec / 2 - sec * .07);
     });
     var total = nodes.length - 1 - temaN.length;
-    /* física: cada nodo conserva su posición base (hx, hy) y flota alrededor de ella */
-    nodes.forEach(function (n, k) { n.hx = n.x; n.hy = n.y; n.ox = 0; n.oy = 0; n.vx = 0; n.vy = 0; n.f1 = .25 + Math.random() * .35; n.f2 = .2 + Math.random() * .3; n.ph = Math.random() * TAU; n.pq = Math.random() * TAU; });
+    /* los nodos son estáticos: su posición es fija, así se pueden seleccionar con precisión en cualquier dispositivo */
 
     /* ── estado ── */
     var W = 0, H = 0, vp = { w: 0, h: 0, ax: 0, ay: 0 };
     var cam = { cx: 0, cy: 0, rot: 0, z: .3 }, tgt = { cx: 0, cy: 0, rot: 0, z: .3 };
-    var sel = null, hover = null, labels = true, tour = null, time = 0, last = 0, zFoco = 0, forzarH = false;
+    var sel = null, hover = null, labels = true, tour = null, last = 0, zFoco = 0, vertical = false, sucio = true;
     var neb = temaN.map(function () { return { a: .09, t: .09 }; });
-    var estrellas = [], i;
-    for (i = 0; i < 90; i++) estrellas.push({ x: Math.random(), y: Math.random(), s: .3 + Math.random() * .9, p: Math.random() * TAU });
-    var destellos = [];
-    for (i = 0; i < 30; i++) { var q = nodes[1 + Math.floor(Math.random() * (nodes.length - 1))]; if (q.d >= 2) destellos.push({ n: q, v: .16 + Math.random() * .22, p: Math.random() }); }
+    var pcx = 0, pcy = 0, pz = 0, prot = 0;
+    /* capa de fondo: canvas propio, animado de forma continua; la red va en otra capa que solo se redibuja al cambiar */
+    var bgc = document.createElement('canvas'); bgc.className = 'cosmos__fondo'; bgc.setAttribute('aria-hidden', 'true');
+    root.insertBefore(bgc, cv);
+    var bg = bgc.getContext('2d'), bs = 1;
+    var lov = document.createElement('canvas'), ll = lov.getContext('2d'); /* capa suave de la red (esfera y nebulosas por rama): canvas propio a baja resolución, lo escala el compositor del navegador */
+    lov.className = 'cosmos__fondo'; lov.setAttribute('aria-hidden', 'true'); root.insertBefore(lov, cv);
+    var ncv = document.createElement('canvas'), nn = ncv.getContext('2d'); /* nebulosas: manchas suaves, basta una resolución mínima */
 
     /* ── lista de ramas ── */
     TEMAS.forEach(function (t, k) {
@@ -75,9 +79,15 @@ var CFG = {
     /* ── medidas y cámara ── */
     function medir() {
       var r = root.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var bh = bar.offsetHeight; root.style.setProperty('--barra-h', bh + 'px');
-      vista();
+      W = r.width; H = r.height;
+      var px = W * H * dpr * dpr; if (px > 4.2e6) dpr *= Math.sqrt(4.2e6 / px); /* tope de píxeles: mismo coste en pantallas 4K */
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bs = Math.min(1, 1280 / Math.max(W, H)); /* el fondo es difuso: se dibuja a menor resolución y el navegador lo escala */
+      bgc.width = Math.max(2, Math.round(W * bs)); bgc.height = Math.max(2, Math.round(H * bs)); bg.setTransform(bs, 0, 0, bs, 0, 0);
+      lov.width = 360; lov.height = Math.max(2, Math.round(360 * H / W)); ll.setTransform(lov.width / W, 0, 0, lov.height / H, 0, 0);
+      ncv.width = 320; ncv.height = Math.max(2, Math.round(320 * H / W)); nn.setTransform(ncv.width / W, 0, 0, ncv.height / H, 0, 0);
+      root.style.setProperty('--barra-h', bar.offsetHeight + 'px');
+      vista(); sucio = true;
     }
     function vista() {
       var top = 54, bottom = H - bar.offsetHeight - 26 - (card.hidden ? 0 : card.offsetHeight + 10);
@@ -88,8 +98,8 @@ var CFG = {
       vista();
       if (!n) { tgt.rot = 0; tgt.cx = 0; tgt.cy = 0; tgt.z = zFoco = zAjuste(); return; }
       /* se encuadra la rama completa (el nodo y todos sus descendientes); en el recorrido, el nodo y sus secciones */
-      var th = Math.atan2(n.y, n.x), horiz = tour || forzarH || vp.w > vp.h * 1.1;
-      var rot = horiz ? -th : -Math.PI / 2 - th, c = Math.cos(rot), s = Math.sin(rot);
+      var th = Math.atan2(n.y, n.x);
+      var rot = vertical && !tour ? -Math.PI / 2 - th : -th, /* misma orientación en todos los dispositivos; el botón ⇥ la alterna */ c = Math.cos(rot), s = Math.sin(rot);
       var pts = [n];
       if (!n.ch.length) pts.push(nodes[n.p]);
       else if (tour) pts = pts.concat(n.ch);
@@ -126,6 +136,7 @@ var CFG = {
         n.tal = t;
       });
       neb.forEach(function (o, k) { o.t = sel ? (temaN[k].t === sel.t ? .24 : .025) : .1; });
+      sucio = true;
     }
     function cardPintar() {
       if (!sel) { card.hidden = true; return; }
@@ -149,7 +160,6 @@ var CFG = {
     function seleccionar(n) {
       if (!n || n === raiz) { reiniciar(); return; }
       sel = n; marcar(); cardPintar(); enfocar(n);
-      onda(n.x, n.y, 140, 150, n);
     }
     function reiniciar() { sel = null; marcar(); cardPintar(); enfocar(null); }
 
@@ -169,16 +179,45 @@ var CFG = {
       tour = { seq: temaN.slice(), i: 0, t: 0 }; bRec.classList.add('on'); bRec.textContent = 'Detener'; paso();
     }
 
-    /* ── dibujo ── */
-    function brillo(x, y, r, c, a) {
-      var gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, 'rgba(' + c + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
-      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    /* ── sprites de brillo (se crean una vez; dibujarlos es mucho más barato que un degradado por nodo) ── */
+    var GL = {};
+    function glow(c) {
+      var k = GL[c];
+      if (!k) {
+        k = document.createElement('canvas'); k.width = k.height = 64; var q = k.getContext('2d');
+        var gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, 'rgba(' + c + ',1)'); gr.addColorStop(1, 'rgba(' + c + ',0)');
+        q.fillStyle = gr; q.fillRect(0, 0, 64, 64); GL[c] = k;
+      }
+      return k;
     }
+    /* dibuja un sprite centrado en (x, y) con radio r, recortado a la pantalla: el coste nunca supera el área visible, aunque r sea enorme por el zoom */
+    function imgRecorte(c2, img, x, y, r, a) {
+      var x0 = Math.max(0, x - r), y0 = Math.max(0, y - r), x1 = Math.min(W, x + r), y1 = Math.min(H, y + r);
+      if (x1 <= x0 || y1 <= y0 || r < .5) return;
+      var k = img.width / (2 * r);
+      c2.globalAlpha = a; c2.drawImage(img, (x0 - (x - r)) * k, (y0 - (y - r)) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0); c2.globalAlpha = 1;
+    }
+    function brillo(x, y, r, c, a) { imgRecorte(g, glow(c), x, y, r, a); }
+    /* esfera de cristal: sus degradados son proporcionales al radio, así que se pre-renderizan una vez */
+    var ESF = (function () {
+      var k = document.createElement('canvas'); k.width = k.height = 1024; var q = k.getContext('2d'), m = 512, gr;
+      gr = q.createRadialGradient(m, m, 0, m, m, m * .995);
+      gr.addColorStop(0, 'rgba(16,34,48,.45)'); gr.addColorStop(.85, 'rgba(8,14,22,.36)'); gr.addColorStop(1, 'rgba(8,12,18,.2)');
+      q.fillStyle = gr; q.beginPath(); q.arc(m, m, m * .995, 0, TAU); q.fill();
+      gr = q.createRadialGradient(m, m, m * .72, m, m, m);
+      gr.addColorStop(0, 'rgba(190,205,200,0)'); gr.addColorStop(.7, 'rgba(195,210,205,.08)'); gr.addColorStop(.93, 'rgba(215,225,220,.22)'); gr.addColorStop(1, 'rgba(150,165,160,.05)');
+      q.fillStyle = gr; q.beginPath(); q.arc(m, m, m, 0, TAU); q.fill(); return k;
+    })();
+
+    /* ── texto: el recorte se calcula una vez por (fuente, ancho, texto) ── */
+    var cacheT = {};
     function recortar(t, max) {
-      if (g.measureText(t).width <= max) return t;
-      while (t.length > 3 && g.measureText(t + '…').width > max) t = t.slice(0, -1);
-      return t.trim() + '…';
+      var key = g.font + '|' + Math.round(max) + '|' + t, v = cacheT[key];
+      if (v) return v;
+      var s = t, w = g.measureText(s).width;
+      if (w > max) { while (s.length > 3 && g.measureText(s + '…').width > max) s = s.slice(0, -1); s = s.trim() + '…'; w = g.measureText(s).width; }
+      return (cacheT[key] = { s: s, w: w });
     }
     var cajas = [];
     function libre(x, y, w, h) {
@@ -186,8 +225,9 @@ var CFG = {
       return true;
     }
     function rotular(n, fs, bold, forzar, lado) {
+      fs = Math.round(fs);
       g.font = (bold ? '700 ' : '500 ') + fs + 'px "Chakra Petch", system-ui, sans-serif';
-      var t = recortar(n.l, 170 * fs / 11), w = g.measureText(t).width, opts = lado === 'sup'
+      var rc = recortar(n.l, 170 * fs / 11), t = rc.s, w = rc.w, opts = lado === 'sup'
         ? [[Math.max(8, n.sx - n.sr), n.sy - n.sr - 26 - fs, 'left']]
         : lado === 'der'
         ? [[n.sx + n.sr + 7, n.sy - fs / 2, 'left'], [n.sx - n.sr - 7 - w, n.sy - fs / 2, 'left']]
@@ -205,139 +245,144 @@ var CFG = {
 
     var radH = true;
     function radial(n, fs) {
+      fs = Math.round(fs);
       var a = nodes[n.p], ang = radH ? Math.atan2(n.sy - a.sy, n.sx - a.sx) : -Math.PI / 2, izq = Math.cos(ang) < 0;
       g.font = '500 ' + fs + 'px "Chakra Petch", system-ui, sans-serif';
-      var hor0 = radH, room = (izq ? n.sx : W - n.sx) - (n.sr || 4) - 16;
-      var t = recortar(n.l, hor0 ? Math.max(120 * fs / 11, Math.min(room, 300)) : 120 * fs / 11);
-      var hor = radH; /* rama de lado: texto plano; rama vertical: textos paralelos, de abajo hacia arriba */
-      g.save(); g.translate(n.sx, n.sy); g.rotate(hor ? 0 : ang);
+      var room = (izq ? n.sx : W - n.sx) - (n.sr || 4) - 16;
+      var t = recortar(n.l, radH ? Math.max(120 * fs / 11, Math.min(room, 300)) : 120 * fs / 11).s;
+      g.save(); g.translate(n.sx, n.sy); g.rotate(radH ? 0 : ang);
       g.textAlign = izq ? 'right' : 'left'; g.textBaseline = 'middle';
       var off = (n.sr + 7) * (izq ? -1 : 1);
       g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(t, off, 0);
       g.fillStyle = '#f1f5f9'; g.fillText(t, off, 0); g.restore();
     }
 
-    /* ── capa de fondo: universo observable (nebulosas, polvo con paralaje y viñeta de enfoque) ── */
-    function sprite(c) {
+    /* ══ FONDO ANIMADO PERPETUO ══
+       Todo se define en un campo cuadrado virtual (S) centrado en la pantalla y con semilla fija:
+       PC y móvil muestran la misma composición y se mueve igual, solo cambia el recorte.
+       Es una corriente continua (sin bucles visibles): nebulosas que orbitan y respiran, polvo que deriva
+       y estrellas en tres capas de profundidad que fluyen y titilan. Va por tiempo real, no por frames. */
+    var rnd = (function (a) { return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })(20260607);
+    function mod(a, m) { return ((a % m) + m) % m; }
+    function sprite(c, stops) {
       var k = document.createElement('canvas'); k.width = k.height = 64; var q = k.getContext('2d');
       var gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gr.addColorStop(0, 'rgba(' + c + ',1)'); gr.addColorStop(.35, 'rgba(' + c + ',.4)'); gr.addColorStop(1, 'rgba(' + c + ',0)');
+      stops.forEach(function (s) { gr.addColorStop(s[0], 'rgba(' + c + ',' + s[1] + ')'); });
       q.fillStyle = gr; q.fillRect(0, 0, 64, 64); return k;
     }
-    var SPR = [sprite('150,215,240'), sprite('175,140,245'), sprite('240,140,195'), sprite('255,255,255')];
-    function mod(a, m) { return ((a % m) + m) % m; }
-    var polvo = [], nube = [], foco = { x: 0, y: 0, ok: false };
-    for (i = 0; i < 130; i++) polvo.push({ u: Math.random(), v: Math.random(), z: Math.pow(Math.random(), 1.6), r: 8 + Math.random() * 18, c: Math.floor(Math.random() * 4), w: (Math.random() - .5) * .05, p: Math.random() * TAU });
-    for (i = 0; i < 7; i++) nube.push({ u: Math.random(), v: Math.random(), z: .12 + Math.random() * .2, r: 260 + Math.random() * 300, c: i % 3, w: (Math.random() - .5) * .03, a: .16 + Math.random() * .12, p: Math.random() * TAU });
-    for (i = 0; i < 12; i++) nube.push({ u: Math.random(), v: Math.random(), z: 1.25 + Math.random() * .5, r: 70 + Math.random() * 90, c: i % 3, w: (Math.random() - .5) * .08, a: .07 + Math.random() * .05, p: Math.random() * TAU, cerca: true });
-    function capaFondo(cerca) {
-      var cz = cam.z, zr = Math.max(1, cz / zAjuste()), c = Math.cos(cam.rot), s = Math.sin(cam.rot), m = 90;
-      var Ws = W + 2 * m, Hs = H + 2 * m;
-      g.globalCompositeOperation = 'lighter';
-      function pintar(p, tam, alfa) {
-        var zz = p.z, ang = cam.rot * (.2 + .45 * Math.min(zz, 1)) + time * p.w, ca = Math.cos(ang), sa = Math.sin(ang);
-        var bx = (p.u - .5) * Ws, by = (p.v - .5) * Hs, zs = Math.pow(zr, .06 + .12 * Math.min(zz, 1.5));
-        var x = bx * ca - by * sa, y = bx * sa + by * ca;
-        x = x * zs - (cam.cx * c - cam.cy * s) * cz * zz * .3; y = y * zs - (cam.cx * s + cam.cy * c) * cz * zz * .3;
-        /* corriente constante: deriva en una dirección y ondulación tipo remolino, más rápida cuanto más cerca */
-        var vel = 5 + 15 * Math.min(zz, 1.6);
-        x += time * vel * .86 + Math.sin(time * .27 + p.v * 7) * 16 * (.4 + zz);
-        y -= time * vel * .5 + Math.cos(time * .23 + p.u * 7) * 16 * (.4 + zz);
-        x = mod(x + Ws / 2, Ws) - m; y = mod(y + Hs / 2, Hs) - m;
-        g.globalAlpha = alfa; g.drawImage(SPR[p.c], x - tam / 2, y - tam / 2, tam, tam);
+    var COL = ['60,190,230', '150,110,245', '235,110,180', '70,120,240'];
+    var SPN = COL.map(function (c) { return sprite(c, [[0, 1], [.35, .4], [1, 0]]); });
+    var SPS = sprite('225,238,255', [[0, 1], [.22, .6], [1, 0]]);
+    var nubes = [], polvo = [], estrellas = [], tf = 40;
+    var i;
+    for (i = 0; i < 8; i++) nubes.push({ c: i % 4, bx: (rnd() - .5) * .7, by: (rnd() - .5) * .7, ax: .05 + rnd() * .1, ay: .05 + rnd() * .1,
+      w1: TAU / (70 + rnd() * 60), w2: TAU / (80 + rnd() * 70), p1: rnd() * TAU, p2: rnd() * TAU, r: .26 + rnd() * .2, a: .13 + rnd() * .1, wb: TAU / (18 + rnd() * 14), pb: rnd() * TAU });
+    for (i = 0; i < 36; i++) polvo.push({ u: rnd(), v: rnd(), c: Math.floor(rnd() * 4), r: 22 + rnd() * 56, a: .05 + rnd() * .08, vel: .003 + rnd() * .005, p: rnd() * TAU, w: TAU / (14 + rnd() * 16) });
+    [[70, .005, 1.2, 2.4, .35], [45, .009, 2, 3.6, .55], [25, .016, 3, 5.5, .8]].forEach(function (L) {
+      for (var k = 0; k < L[0]; k++) estrellas.push({ u: rnd(), v: rnd(), vel: L[1] * (.85 + rnd() * .3), s: L[2] + rnd() * (L[3] - L[2]), a: L[4] * (.7 + rnd() * .3), p: rnd() * TAU, w: TAU / (3 + rnd() * 6) });
+    });
+    var DX = .86, DY = -.5; /* dirección de la corriente */
+    function fondo() {
+      var S = Math.max(W, H) * 1.2, ox = (W - S) / 2, oy = (H - S) / 2, cxm = W / 2, cym = H / 2, k, p, x, y, d;
+      /* la cámara mueve el fondo muy poco (profundidad), sin alterar la composición */
+      var px = -(cam.cx * cam.z) * .02, py = -(cam.cy * cam.z) * .02;
+      nn.globalCompositeOperation = 'source-over'; nn.globalAlpha = 1; nn.fillStyle = '#03050a'; nn.fillRect(0, 0, W, H);
+      nn.globalCompositeOperation = 'lighter';
+      var ar = tf * TAU / 600, ca = Math.cos(ar), sa = Math.sin(ar);
+      for (k = 0; k < nubes.length; k++) {
+        p = nubes[k];
+        var nx = p.bx + Math.sin(tf * p.w1 + p.p1) * p.ax, ny = p.by + Math.cos(tf * p.w2 + p.p2) * p.ay;
+        x = cxm + (nx * ca - ny * sa) * S + px * .5; y = cym + (nx * sa + ny * ca) * S + py * .5;
+        d = p.r * S * 2 * (1 + .08 * Math.sin(tf * p.wb + p.pb));
+        nn.globalAlpha = p.a * (.85 + .15 * Math.sin(tf * p.wb * .7 + p.pb));
+        nn.drawImage(SPN[p.c], x - d / 2, y - d / 2, d, d);
       }
-      if (!cerca) {
-        nube.forEach(function (p) { if (!p.cerca) pintar(p, p.r * (1 + .06 * Math.sin(time * .2 + p.p)), p.a); });
-        polvo.forEach(function (p) {
-          var tw = .55 + .45 * Math.sin(time * (.4 + p.z) + p.p);
-          pintar(p, p.r * (.5 + p.z * 1.2), (.2 + .5 * p.z) * tw);
-        });
-      } else nube.forEach(function (p) { if (p.cerca) pintar(p, p.r * (1 + .1 * Math.sin(time * .3 + p.p)), p.a); });
-      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    }
-    function vineta(o) {
-      var tx = sel ? vp.ax : clamp(o.x, W * .2, W * .8), ty = sel ? vp.ay : clamp(o.y, H * .2, H * .8);
-      if (!foco.ok) { foco.x = tx; foco.y = ty; foco.ok = true; } else { foco.x += (tx - foco.x) * .06; foco.y += (ty - foco.y) * .06; }
-      var R = Math.hypot(W, H) * .62, gr = g.createRadialGradient(foco.x, foco.y, R * .22, foco.x, foco.y, R);
-      gr.addColorStop(0, 'rgba(3,5,10,0)'); gr.addColorStop(.55, 'rgba(3,5,10,.18)'); gr.addColorStop(1, 'rgba(3,5,10,.68)');
-      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1; bg.drawImage(ncv, 0, 0, W, H);
+      bg.globalCompositeOperation = 'lighter';
+      for (k = 0; k < polvo.length; k++) {
+        p = polvo[k];
+        x = mod(p.u * S - tf * p.vel * S * DX * .6 + Math.sin(tf * p.w + p.p) * S * .01, S) + ox + px;
+        y = mod(p.v * S - tf * p.vel * S * DY * .6 + Math.cos(tf * p.w + p.p) * S * .01, S) + oy + py;
+        d = p.r * 2; bg.globalAlpha = p.a * (.7 + .3 * Math.sin(tf * p.w * 1.3 + p.p));
+        bg.drawImage(SPN[p.c], x - d / 2, y - d / 2, d, d);
+      }
+      for (k = 0; k < estrellas.length; k++) {
+        p = estrellas[k];
+        x = mod(p.u * S + tf * p.vel * S * DX, S) + ox + px * p.a; y = mod(p.v * S + tf * p.vel * S * DY, S) + oy + py * p.a;
+        d = p.s * 3; bg.globalAlpha = p.a * (.6 + .4 * Math.sin(tf * p.w + p.p));
+        bg.drawImage(SPS, x - d / 2, y - d / 2, d, d);
+      }
+      bg.globalAlpha = 1; bg.globalCompositeOperation = 'source-over';
     }
 
+    /* ══ RED (capa estática: se redibuja solo cuando cambia la cámara, la selección o el tamaño) ══ */
     function dibujar() {
-      var i, n, p, cz = cam.z;
-      g.fillStyle = '#03050a'; g.fillRect(0, 0, W, H);
-      estrellas.forEach(function (s) {
-        g.fillStyle = 'rgba(210,225,240,' + (.15 + .25 * Math.abs(Math.sin(time * .6 + s.p))) + ')';
-        g.beginPath(); g.arc(s.x * W, s.y * H, s.s, 0, TAU); g.fill();
-      });
-      capaFondo(false);
+      var i, n, p, cz = cam.z, a;
+      g.clearRect(0, 0, W, H);
       var o = proy(0, 0), rr = DOME * cz;
-      // esfera de cristal
-      var gi = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, rr);
-      gi.addColorStop(0, 'rgba(16,34,48,.85)'); gi.addColorStop(.85, 'rgba(8,14,22,.7)'); gi.addColorStop(1, 'rgba(8,12,18,.35)');
-      g.fillStyle = gi; g.beginPath(); g.arc(o.x, o.y, rr, 0, TAU); g.fill();
-      // nebulosas por rama
-      g.globalCompositeOperation = 'lighter';
-      brillo(o.x, o.y, 330 * cz, '40,160,200', .2);
-      temaN.forEach(function (t, k) { var q = proy(Math.cos(t.ang) * 340, Math.sin(t.ang) * 340); brillo(q.x, q.y, 270 * cz, t.c, neb[k].a); });
-      g.globalCompositeOperation = 'source-over';
-      var gb = g.createRadialGradient(o.x, o.y, rr * .72, o.x, o.y, rr * 1.01);
-      gb.addColorStop(0, 'rgba(190,205,200,0)'); gb.addColorStop(.7, 'rgba(195,210,205,.08)'); gb.addColorStop(.93, 'rgba(215,225,220,.22)'); gb.addColorStop(1, 'rgba(150,165,160,.05)');
-      g.fillStyle = gb; g.beginPath(); g.arc(o.x, o.y, rr * 1.01, 0, TAU); g.fill();
+      /* esfera de cristal (translúcida: deja ver el fondo); las nebulosas por rama van encima */
+      ll.clearRect(0, 0, W, H);
+      imgRecorte(ll, ESF, o.x, o.y, rr * 1.005, 1);
+      /* nebulosas por rama */
+      ll.globalCompositeOperation = 'lighter';
+      imgRecorte(ll, glow('40,160,200'), o.x, o.y, 330 * cz, .2);
+      temaN.forEach(function (t, k) { var q = proy(Math.cos(t.ang) * 340, Math.sin(t.ang) * 340); imgRecorte(ll, glow(t.c), q.x, q.y, 270 * cz, neb[k].a); });
+      ll.globalCompositeOperation = 'source-over';
       g.lineWidth = Math.max(1, rr * .006); g.strokeStyle = 'rgba(235,245,240,.2)'; g.beginPath(); g.arc(o.x, o.y, rr, 0, TAU); g.stroke();
 
       for (i = 0; i < nodes.length; i++) { n = nodes[i]; p = proy(n.x, n.y); n.sx = p.x; n.sy = p.y; n.sr = 0; }
-      // ramas (aristas)
-      g.lineCap = 'round';
-      for (i = 1; i < nodes.length; i++) {
-        n = nodes[i]; var a = nodes[n.p], ea = Math.min(n.al, a.al); if (ea < .04) continue;
-        var hi = n.inpath || a === sel || (n.sub && !tour);
-        if (hi) { g.strokeStyle = 'rgba(' + n.c + ',.95)'; g.lineWidth = clamp(1.4 * Math.pow(cz, .4), 1.4, 3.4); }
-        else { g.strokeStyle = 'rgba(205,225,232,' + (.3 * ea) + ')'; g.lineWidth = .8; }
-        g.beginPath(); g.moveTo(a.sx, a.sy); g.lineTo(n.sx, n.sy); g.stroke();
-      }
-      // destellos y pulsos
-      g.globalCompositeOperation = 'lighter';
-      if (!sel) destellos.forEach(function (d) {
-        var t0 = (time * d.v + d.p) % 1, t1 = Math.min(1, t0 + .16), a = nodes[d.n.p];
-        g.strokeStyle = 'rgba(235,255,250,.85)'; g.lineWidth = 2.4; g.beginPath();
-        g.moveTo(a.sx + (d.n.sx - a.sx) * t0, a.sy + (d.n.sy - a.sy) * t0); g.lineTo(a.sx + (d.n.sx - a.sx) * t1, a.sy + (d.n.sy - a.sy) * t1); g.stroke();
-      });
-      else nodes.forEach(function (n2, k) {
-        if (!(n2.inpath || n2.kid || (n2.sub && !tour)) || n2.p < 0) return;
-        var a = nodes[n2.p], t = (time * .5 + k * .137) % 1;
-        brillo(a.sx + (n2.sx - a.sx) * t, a.sy + (n2.sy - a.sy) * t, 9, n2.c, .9);
-      });
-      g.globalCompositeOperation = 'source-over';
 
-      // nodos: tenues primero
+      /* ramas (aristas): las tenues se agrupan por transparencia y se trazan de una vez */
+      g.lineCap = 'round';
+      var cub = [[], [], [], []], res = [];
+      for (i = 1; i < nodes.length; i++) {
+        n = nodes[i]; a = nodes[n.p]; var ea = Math.min(n.al, a.al); if (ea < .04) continue;
+        if (Math.max(n.sx, a.sx) < -20 || Math.min(n.sx, a.sx) > W + 20 || Math.max(n.sy, a.sy) < -20 || Math.min(n.sy, a.sy) > H + 20) continue;
+        if (n.inpath || a === sel || (n.sub && !tour)) res.push(n);
+        else cub[clamp(Math.round(ea * 4) - 1, 0, 3)].push(n);
+      }
+      g.lineWidth = .8;
+      cub.forEach(function (lst, b) {
+        if (!lst.length) return;
+        g.strokeStyle = 'rgba(205,225,232,' + (.3 * (b + 1) / 4) + ')'; g.beginPath();
+        lst.forEach(function (m) { var pa = nodes[m.p]; g.moveTo(pa.sx, pa.sy); g.lineTo(m.sx, m.sy); });
+        g.stroke();
+      });
+      g.lineWidth = clamp(1.4 * Math.pow(cz, .4), 1.4, 3.4);
+      res.forEach(function (m) { var pa = nodes[m.p]; g.strokeStyle = 'rgba(' + m.c + ',.95)'; g.beginPath(); g.moveTo(pa.sx, pa.sy); g.lineTo(m.sx, m.sy); g.stroke(); });
+
+      /* nodos: tenues primero */
       var base = [0, 9, 5.8, 4.2, 3.2], maxr = [0, 24, 17, 13, 10], zr = Math.max(1, cz / zAjuste()), sz = Math.pow(zr, .5);
       nodes.forEach(function (q) { var sb = q.ch, m = 1e9, j; for (j = 1; j < sb.length; j++) m = Math.min(m, Math.hypot(sb[j].sx - sb[j - 1].sx, sb[j].sy - sb[j - 1].sy)); q.gmin = m; });
+      g.globalCompositeOperation = 'source-over';
       [0, 1].forEach(function (pass) {
         for (i = 1; i < nodes.length; i++) {
           n = nodes[i]; if ((n.al >= .5) !== !!pass || n.al < .03) continue;
           var r = clamp(base[n.d] * sz, 2, maxr[n.d]);
           if (n.d >= 1) r = Math.max(2, Math.min(r, nodes[n.p].gmin * .4));
           n.sr = r;
+          if (n.sx < -40 || n.sx > W + 40 || n.sy < -40 || n.sy > H + 40) continue;
           if (n.d <= 2 || n.inpath || n.kid || n.sub) brillo(n.sx, n.sy, r * 3.6, n.c, .32 * n.al);
           g.fillStyle = 'rgba(' + n.c + ',' + n.al + ')'; g.beginPath(); g.arc(n.sx, n.sy, r, 0, TAU); g.fill();
           if (n.d <= 2 || n.inpath || n.kid) { g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,' + .55 * n.al + ')'; g.stroke(); }
-          if (n === sel || n === hover) { g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,255,255,' + (.7 + .3 * Math.sin(time * 5)) + ')'; g.beginPath(); g.arc(n.sx, n.sy, r + 5, 0, TAU); g.stroke(); }
+          if (n === sel || n === hover) { g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(n.sx, n.sy, r + 5, 0, TAU); g.stroke(); }
         }
       });
-      // nodo central
+      /* nodo central */
       var rc = clamp(46 * cz, 13, 70); raiz.sr = rc;
       brillo(raiz.sx, raiz.sy, rc * 4.2, '120,230,230', .5);
       g.lineWidth = Math.max(2, rc * .13); g.strokeStyle = 'rgba(120,235,225,.75)'; g.beginPath(); g.arc(raiz.sx, raiz.sy, rc * 1.22, 0, TAU); g.stroke();
       g.fillStyle = '#f6fbff'; g.beginPath(); g.arc(raiz.sx, raiz.sy, rc, 0, TAU); g.fill();
 
-      // etiquetas (el tamaño de letra crece con el zoom)
+      /* etiquetas (el tamaño de letra crece con el zoom; mismo tamaño mínimo en todos los dispositivos) */
       cajas = [];
       var zb = sel ? (zFoco || zAjuste()) : zAjuste(), zrel = cz / zb, fk = clamp(Math.pow(zrel, .4), 1, 1.9);
-      var fsMin = W < 600 ? 12 : 11;
+      var fsMin = 12;
       if (cz < zAjuste() * 1.6 && !sel) {
-        if (labels) { g.font = '600 ' + (fsMin + 2) + 'px \"Chakra Petch\", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-          temaN.forEach(function (t) { g.lineWidth = 3; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(pad(t.t), t.sx, t.sy - t.sr - 9); g.fillStyle = '#f1f5f9'; g.fillText(pad(t.t), t.sx, t.sy - t.sr - 9); }); }
+        if (labels) {
+          g.font = '600 ' + (fsMin + 2) + 'px "Chakra Petch", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          temaN.forEach(function (t) { g.lineWidth = 3; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(pad(t.t), t.sx, t.sy - t.sr - 9); g.fillStyle = '#f1f5f9'; g.fillText(pad(t.t), t.sx, t.sy - t.sr - 9); });
+        }
       } else {
         if (sel) {
           var vx = 0, vy = 0; sel.ch.forEach(function (c) { vx += c.sx - sel.sx; vy += c.sy - sel.sy; }); radH = Math.abs(vx) >= Math.abs(vy);
@@ -364,65 +409,51 @@ var CFG = {
         }
       }
       if (hover && hover !== sel) { cajas = []; rotular(hover, 12 * fk, true, true, 'arr'); }
-      capaFondo(true);
-      vineta(o);
     }
 
-    /* ── física de los nodos (flotación, empuje del cursor y ondas) ── */
-    var puntero = { x: 0, y: 0, vx: 0, vy: 0, t: 0 };
     function aMundo(x, y) {
       var u = (x - vp.ax) / cam.z, v = (y - vp.ay) / cam.z, c = Math.cos(cam.rot), s = Math.sin(cam.rot);
       return { x: cam.cx + u * c + v * s, y: cam.cy - u * s + v * c };
     }
-    function onda(wx, wy, fuerza, radioPx, salvo) {
-      var R = radioPx / cam.z;
-      for (var k = 1; k < nodes.length; k++) {
-        var n = nodes[k]; if (n === salvo) continue;
-        var dx = n.x - wx, dy = n.y - wy, d = Math.hypot(dx, dy);
-        if (d < R && d > .01) { var f = Math.pow(1 - d / R, 2) * fuerza / cam.z; n.vx += dx / d * f; n.vy += dy / d * f; }
-      }
-    }
-    function fisica(dt) {
-      if (reduce) return;
-      var cz = cam.z, amp = Math.min(30, 4.5 / cz), k = 16, am = Math.exp(-dt * 2.6), i, n, a, tx, ty;
-      var R = 80 / cz, wp = puntero.t > 0 ? aMundo(puntero.x, puntero.y) : null;
-      if (puntero.t > 0) puntero.t -= dt;
-      for (i = 1; i < nodes.length; i++) {
-        n = nodes[i]; a = nodes[n.p];
-        var da = n.d === 1 ? .5 : n.d === 2 ? .9 : 1.2;
-        tx = Math.sin(time * n.f1 + n.ph) * amp * da + (n.p > 0 ? a.ox * .55 : 0);
-        ty = Math.cos(time * n.f2 + n.pq) * amp * da + (n.p > 0 ? a.oy * .55 : 0);
-        n.vx += ((tx - n.ox) * k) * dt; n.vy += ((ty - n.oy) * k) * dt;
-        if (wp) {
-          var dx = n.x - wp.x, dy = n.y - wp.y, d = Math.hypot(dx, dy);
-          if (d < R) { var f = Math.pow(1 - d / R, 2) * dt * 30; n.vx += (puntero.vx * 10 + (d > .01 ? dx / d : 0) * 30 / cz) * f; n.vy += (puntero.vy * 10 + (d > .01 ? dy / d : 0) * 30 / cz) * f; }
-        }
-        n.vx *= am; n.vy *= am;
-        n.ox += n.vx * dt; n.oy += n.vy * dt;
-        var m = Math.hypot(n.ox, n.oy), mx = 60 / cz;
-        if (m > mx) { n.ox *= mx / m; n.oy *= mx / m; }
-        n.x = n.hx + n.ox; n.y = n.hy + n.oy;
-      }
-      puntero.vx *= .8; puntero.vy *= .8;
+    /* zoom anclado: el punto del mapa bajo el cursor/dedos se queda ahí mientras se acerca o aleja */
+    function zoomEn(px, py, z2, ya) {
+      z2 = clamp(z2, zAjuste() * .8, 40);
+      var S = ya ? cam : tgt, c = Math.cos(S.rot), s = Math.sin(S.rot);
+      var u = (px - vp.ax) / S.z, v = (py - vp.ay) / S.z, wx = S.cx + u * c + v * s, wy = S.cy - u * s + v * c;
+      var u2 = (px - vp.ax) / z2, v2 = (py - vp.ay) / z2;
+      S.cx = wx - (u2 * c + v2 * s); S.cy = wy - (-u2 * s + v2 * c); S.z = z2;
+      if (ya) { tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; tgt.rot = cam.rot; }
     }
 
+    /* ── bucle: el fondo avanza cada frame con el tiempo real; la red solo si algo cambió ── */
     function cuadro(ts) {
       if (!document.body.contains(cv)) return;
-      var dt = Math.min(.05, (ts - last) / 1000 || .016); last = ts; time += reduce ? 0 : dt;
-      var k = Math.min(1, dt * 5.5), df = tgt.rot - cam.rot; df = Math.atan2(Math.sin(df), Math.cos(df));
+      var dt = Math.min(.1, (ts - last) / 1000 || .016); last = ts;
+      tf += dt * (reduce ? .3 : 1);
+      var k = 1 - Math.exp(-dt * 6), df = tgt.rot - cam.rot; df = Math.atan2(Math.sin(df), Math.cos(df));
       cam.rot += df * k; cam.cx += (tgt.cx - cam.cx) * k; cam.cy += (tgt.cy - cam.cy) * k; cam.z *= Math.pow(tgt.z / cam.z, k);
-      var ka = Math.min(1, dt * 6);
-      nodes.forEach(function (n) { n.al += (n.tal - n.al) * ka; });
-      neb.forEach(function (o) { o.a += (o.t - o.a) * ka * .6; });
-      fisica(dt); dibujar(); requestAnimationFrame(cuadro);
+      if (Math.abs(df) < 2e-4 && Math.hypot(tgt.cx - cam.cx, tgt.cy - cam.cy) * cam.z < .05 && Math.abs(Math.log(tgt.z / cam.z)) < 4e-4) {
+        cam.rot = tgt.rot; cam.cx = tgt.cx; cam.cy = tgt.cy; cam.z = tgt.z;
+      }
+      var ka = 1 - Math.exp(-dt * 7), i, n, d;
+      for (i = 0; i < nodes.length; i++) {
+        n = nodes[i]; d = n.tal - n.al;
+        if (d) { if (Math.abs(d) < .004) n.al = n.tal; else n.al += d * ka; sucio = true; }
+      }
+      neb.forEach(function (o) { var e = o.t - o.a; if (e) { if (Math.abs(e) < .002) o.a = o.t; else o.a += e * ka * .6; sucio = true; } });
+      if (cam.cx !== pcx || cam.cy !== pcy || cam.z !== pz || cam.rot !== prot) { pcx = cam.cx; pcy = cam.cy; pz = cam.z; prot = cam.rot; sucio = true; }
+      if (sucio) { sucio = false; dibujar(); }
+      fondo();
+      requestAnimationFrame(cuadro);
     }
 
     /* ── interacción ── */
     function buscar(ev) {
       var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, best = null, bd = 1e9;
+      var extra = ev.pointerType === 'touch' ? 8 : 0; /* el dedo es menos preciso que el cursor */
       nodes.forEach(function (n) {
         if (n.al < .12 && n !== raiz) return;
-        var d = Math.hypot(n.sx - x, n.sy - y), lim = Math.max((n.sr || 3) + 9, n.d <= 1 ? 20 : 13);
+        var d = Math.hypot(n.sx - x, n.sy - y), lim = Math.max((n.sr || 3) + 9, n.d <= 1 ? 20 : 13) + extra;
         if (d < lim && d / lim < bd) { bd = d / lim; best = n; }
       });
       return best;
@@ -436,39 +467,45 @@ var CFG = {
     });
     cv.addEventListener('pointermove', function (e) {
       var q = ptr[e.pointerId];
-      if (!q) {
-        hover = buscar(e); cv.style.cursor = hover ? 'pointer' : 'grab';
-        var rr = cv.getBoundingClientRect(), px = e.clientX - rr.left, py = e.clientY - rr.top;
-        if (puntero.t > 0) { puntero.vx = (px - puntero.x) / cam.z * .6; puntero.vy = (py - puntero.y) / cam.z * .6; var cs = Math.cos(cam.rot), sn = Math.sin(cam.rot), ux = puntero.vx, uy = puntero.vy; puntero.vx = ux * cs + uy * sn; puntero.vy = -ux * sn + uy * cs; }
-        puntero.x = px; puntero.y = py; puntero.t = .25; return;
+      if (!q) { /* solo ratón: resaltar el nodo bajo el cursor (sin mover nada) */
+        var h2 = buscar(e); cv.style.cursor = h2 ? 'pointer' : 'grab';
+        if (h2 !== hover) { hover = h2; sucio = true; }
+        return;
       }
       var dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
       if (np >= 2) {
-        var v = Object.keys(ptr).map(function (k2) { return ptr[k2]; }), d = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y);
-        if (pd) { var f = d / pd, z2 = clamp(cam.z * f, zAjuste() * .8, 40); tgt.z = cam.z = z2; } pd = d;
+        var v = Object.keys(ptr).map(function (k2) { return ptr[k2]; }), d = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y), rc = cv.getBoundingClientRect();
+        if (pd) zoomEn((v[0].x + v[1].x) / 2 - rc.left, (v[0].y + v[1].y) / 2 - rc.top, cam.z * d / pd, true);
+        pd = d;
         var an = Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x), da = Math.atan2(Math.sin(an - pa), Math.cos(an - pa));
         cam.rot += da; tgt.rot = cam.rot; tgt.cx = cam.cx; tgt.cy = cam.cy; pa = an; parar(); return;
       }
       if (q.gira) { cam.rot += dx * .008; tgt.rot = cam.rot; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; parar(); return; }
       if (moved > 6) {
         var c = Math.cos(cam.rot), s = Math.sin(cam.rot), wx = (dx * c + dy * s) / cam.z, wy = (-dx * s + dy * c) / cam.z;
-        cam.cx -= wx; cam.cy -= wy; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.rot = cam.rot; parar();
+        cam.cx -= wx; cam.cy -= wy; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.rot = cam.rot; tgt.z = cam.z; parar(); cv.style.cursor = 'grabbing';
       }
     });
     function soltar(e) {
-      var antes = np; delete ptr[e.pointerId]; np = Object.keys(ptr).length;
+      var antes = np; delete ptr[e.pointerId]; np = Object.keys(ptr).length; cv.style.cursor = hover ? 'pointer' : 'grab';
       if (antes === 1 && moved < 8 && !e.shiftKey && e.button !== 2) { var n = buscar(e); parar(); if (n) seleccionar(n); else if (sel) reiniciar(); }
     }
     cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', function (e) { delete ptr[e.pointerId]; np = Object.keys(ptr).length; });
-    cv.addEventListener('pointerleave', function () { hover = null; puntero.t = 0; });
+    cv.addEventListener('pointerleave', function () { if (hover) { hover = null; sucio = true; } });
     cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    cv.addEventListener('wheel', function (e) { e.preventDefault();
-      if (e.shiftKey) { tgt.rot = cam.rot + (e.deltaY || e.deltaX) * .003; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; return; }
-      var z2 = clamp(cam.z * Math.exp(-e.deltaY * .0015), zAjuste() * .8, 40); tgt.z = z2; }, { passive: false });
+    cv.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      /* se normaliza la rueda: ratón (líneas o píxeles), trackpad y pellizco con Ctrl dan el mismo ritmo en todos los navegadores */
+      var dy = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1);
+      dy = clamp(dy, -120, 120);
+      if (e.shiftKey) { tgt.rot = cam.rot + dy * .003; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; return; }
+      var rc = cv.getBoundingClientRect();
+      zoomEn(e.clientX - rc.left, e.clientY - rc.top, tgt.z * Math.exp(-dy * (e.ctrlKey ? .01 : .0015)), false);
+    }, { passive: false });
     btnRamas.addEventListener('click', function () { var ab = panel.hidden; panel.hidden = !ab; btnRamas.setAttribute('aria-expanded', ab ? 'true' : 'false'); });
     lista.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; parar(); seleccionar(temaN[+b.getAttribute('data-k')]);
-      if (window.innerWidth < 900) { panel.hidden = true; btnRamas.setAttribute('aria-expanded', 'false'); }
+      panel.hidden = true; btnRamas.setAttribute('aria-expanded', 'false');
     });
     var rotBox = document.createElement('div'); rotBox.className = 'cosmos__rot';
     [['⟲', 'Girar a la izquierda', -1], ['⟳', 'Girar a la derecha', 1], ['⇥', 'Alternar: rama en horizontal o vertical', 0]].forEach(function (d) {
@@ -476,18 +513,23 @@ var CFG = {
       b.addEventListener('click', function () {
         parar();
         if (d[2]) { tgt.rot = cam.rot + d[2] * Math.PI / 8; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; }
-        else if (sel) { forzarH = !forzarH; enfocar(sel); } else { tgt.rot = 0; }
+        else if (sel) { vertical = !vertical; enfocar(sel); } else { tgt.rot = 0; }
       });
       rotBox.appendChild(b);
     });
     root.appendChild(rotBox);
     bIni.addEventListener('click', function () { parar(); reiniciar(); });
     bRec.addEventListener('click', recorrido);
-    bEti.addEventListener('click', function () { labels = !labels; bEti.setAttribute('aria-pressed', labels ? 'true' : 'false'); });
-    window.addEventListener('resize', function () { if (!document.body.contains(cv)) return; medir(); enfocar(sel); });
+    bEti.addEventListener('click', function () { labels = !labels; bEti.setAttribute('aria-pressed', labels ? 'true' : 'false'); sucio = true; });
+    window.addEventListener('resize', function () {
+      if (!document.body.contains(cv)) return;
+      var ow = W, oh = H; medir();
+      /* en móvil la barra del navegador cambia la altura al hacer scroll: no se reinicia la vista por eso */
+      if (Math.abs(W - ow) > 1 || Math.abs(H - oh) > 140) enfocar(sel);
+    });
+    if (document.fonts) { var refrescar = function () { cacheT = {}; sucio = true; }; if (document.fonts.ready) document.fonts.ready.then(refrescar); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refrescar); }
 
     medir(); marcar(); enfocar(null); cam.z = tgt.z; cam.rot = 0;
-    if (window.innerWidth >= 900) { panel.hidden = false; btnRamas.setAttribute('aria-expanded', 'true'); }
     var h = location.hash.match(/^#tema-(\d{1,2})$/);
     if (h && temaN[+h[1] - 1]) seleccionar(temaN[+h[1] - 1]);
     requestAnimationFrame(cuadro);
