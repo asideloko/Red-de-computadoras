@@ -11,6 +11,7 @@ nav = [
 
 [project.theme]
 language = "es"
+favicon = "assets/favicon.png"
 
 [[project.theme.palette]]
 scheme = "slate"
