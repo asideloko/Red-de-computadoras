@@ -16,6 +16,7 @@ var CFG = {
 
   function cosmos(root) {
     var D = JSON.parse(root.querySelector('#cosmos-data').textContent), TEMAS = D.temas;
+    ['#fd4444', '#fd6c39', '#fda228', '#fdd515', '#a39906', '#eefc09', '#82fd32', '#43fc82', '#2ba377', '#43fced', '#2b8ca3', '#43a4fc', '#5843fc', '#572ba2', '#b343fb'].forEach(function (c, k) { if (TEMAS[k]) TEMAS[k].color = c; });
     var cv = root.querySelector('canvas'), g = cv.getContext('2d');
     var btnRamas = root.querySelector('.cosmos__ramasbtn'), panel = root.querySelector('.cosmos__ramas'), lista = panel.querySelector('ol');
     var card = root.querySelector('.cosmos__card'), sub = root.querySelector('[data-sub]'), bar = root.querySelector('.cosmos__barra');
@@ -312,33 +313,34 @@ var CFG = {
     });
     var DX = .86, DY = -.5; /* dirección de la corriente */
     function fondo() {
+      var t3 = tf * 3;
       var S = Math.max(W, H) * 1.2, ox = (W - S) / 2, oy = (H - S) / 2, cxm = W / 2, cym = H / 2, k, p, x, y, d;
       /* la cámara mueve el fondo muy poco (profundidad), sin alterar la composición */
       var px = -(cam.cx * cam.z) * .02, py = -(cam.cy * cam.z) * .02;
       nn.globalCompositeOperation = 'source-over'; nn.globalAlpha = 1; nn.fillStyle = '#03050a'; nn.fillRect(0, 0, W, H);
       nn.globalCompositeOperation = 'lighter';
-      var ar = tf * TAU / 600, ca = Math.cos(ar), sa = Math.sin(ar);
+      var ar = t3 * TAU / 600, ca = Math.cos(ar), sa = Math.sin(ar);
       for (k = 0; k < nubes.length; k++) {
         p = nubes[k];
-        var nx = p.bx + Math.sin(tf * p.w1 + p.p1) * p.ax, ny = p.by + Math.cos(tf * p.w2 + p.p2) * p.ay;
+        var nx = p.bx + Math.sin(t3 * p.w1 + p.p1) * p.ax, ny = p.by + Math.cos(t3 * p.w2 + p.p2) * p.ay;
         x = cxm + (nx * ca - ny * sa) * S + px * .5; y = cym + (nx * sa + ny * ca) * S + py * .5;
-        d = p.r * S * 2 * (1 + .08 * Math.sin(tf * p.wb + p.pb));
-        nn.globalAlpha = p.a * (.85 + .15 * Math.sin(tf * p.wb * .7 + p.pb));
+        d = p.r * S * 2 * (1 + .08 * Math.sin(t3 * p.wb + p.pb));
+        nn.globalAlpha = p.a * (.85 + .15 * Math.sin(t3 * p.wb * .7 + p.pb));
         nn.drawImage(SPN[p.c], x - d / 2, y - d / 2, d, d);
       }
       bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1; bg.drawImage(ncv, 0, 0, W, H);
       bg.globalCompositeOperation = 'lighter';
       for (k = 0; k < polvo.length; k++) {
         p = polvo[k];
-        x = mod(p.u * S - tf * p.vel * S * DX * .6 + Math.sin(tf * p.w + p.p) * S * .01, S) + ox + px;
-        y = mod(p.v * S - tf * p.vel * S * DY * .6 + Math.cos(tf * p.w + p.p) * S * .01, S) + oy + py;
-        d = p.r * 2; bg.globalAlpha = p.a * (.7 + .3 * Math.sin(tf * p.w * 1.3 + p.p));
+        x = mod(p.u * S - t3 * p.vel * S * DX * .6 + Math.sin(t3 * p.w + p.p) * S * .01, S) + ox + px;
+        y = mod(p.v * S - t3 * p.vel * S * DY * .6 + Math.cos(t3 * p.w + p.p) * S * .01, S) + oy + py;
+        d = p.r * 2; bg.globalAlpha = p.a * (.7 + .3 * Math.sin(t3 * p.w * 1.3 + p.p));
         bg.drawImage(SPN[p.c], x - d / 2, y - d / 2, d, d);
       }
       for (k = 0; k < estrellas.length; k++) {
         p = estrellas[k];
-        x = mod(p.u * S + tf * p.vel * S * DX, S) + ox + px * p.a; y = mod(p.v * S + tf * p.vel * S * DY, S) + oy + py * p.a;
-        d = p.s * 3; bg.globalAlpha = p.a * (.6 + .4 * Math.sin(tf * p.w + p.p));
+        x = mod(p.u * S + t3 * p.vel * S * DX, S) + ox + px * p.a; y = mod(p.v * S + t3 * p.vel * S * DY, S) + oy + py * p.a;
+        d = p.s * 3; bg.globalAlpha = p.a * (.6 + .4 * Math.sin(t3 * p.w + p.p));
         bg.drawImage(SPS, x - d / 2, y - d / 2, d, d);
       }
       bg.globalAlpha = 1; bg.globalCompositeOperation = 'source-over';
@@ -353,6 +355,9 @@ var CFG = {
       ll.clearRect(0, 0, W, H);
       imgRecorte(ll, ESF, o.x, o.y, rr * 1.005, 1);
       g.lineWidth = Math.max(1, rr * .006); g.strokeStyle = 'rgba(235,245,240,.2)'; g.beginPath(); g.arc(o.x, o.y, rr, 0, TAU); g.stroke();
+
+      g.lineWidth = 1; g.strokeStyle = 'rgba(190,215,255,.09)';
+      for (i = 0; i < 4; i++) { g.beginPath(); g.ellipse(o.x, o.y, Math.max(.5, rr * Math.abs(Math.cos(tf * .18 + i * TAU / 8))), rr, 0, 0, TAU); g.stroke(); }
 
       for (i = 0; i < nodes.length; i++) { n = nodes[i]; p = proy(n.x, n.y); n.sx = p.x; n.sy = p.y; n.sr = 0; }
 
@@ -471,10 +476,17 @@ var CFG = {
         cam.rot = tgt.rot; cam.cx = tgt.cx; cam.cy = tgt.cy; cam.z = tgt.z;
       }
       var ka = 1 - Math.exp(-dt * 7), i, n, d;
-      if (!sel && !tour && !hover && !reduce) {
-        for (i = 0; i < nodes.length; i++) { n = nodes[i]; if (n.d < 2) continue; n.x = n.bx + Math.sin(tf * .5 + n.i) * 4; n.y = n.by + Math.cos(tf * .4 + n.i * 1.7) * 4; }
-        sucio = true;
+      var am = (sel || tour ? .3 : 1) * (reduce ? .5 : 1);
+      for (i = 0; i < nodes.length; i++) {
+        n = nodes[i]; if (n.d < 2) continue;
+        /* cada rama se balancea en 3D sobre el eje centro→tema */
+        var T = temaN[n.t - 1], th = Math.atan2(T.by, T.bx), ct = Math.cos(th), st = Math.sin(th);
+        var lat = -(n.bx - T.bx) * st + (n.by - T.by) * ct, lar = (n.bx - T.bx) * ct + (n.by - T.by) * st;
+        var fi = .6 * am * Math.sin(tf * .45 + n.t), z = (n.prof - 1.05) * 220;
+        var l2 = lat * Math.cos(fi) + z * Math.sin(fi) + Math.sin(tf * .8 + n.i) * 5 * am, r2 = lar + Math.cos(tf * .7 + n.i * 1.7) * 5 * am;
+        n.x = T.bx + r2 * ct - l2 * st; n.y = T.by + r2 * st + l2 * ct;
       }
+      sucio = true;
       for (i = 0; i < nodes.length; i++) {
         n = nodes[i]; d = n.tal - n.al;
         if (d) { if (Math.abs(d) < .004) n.al = n.tal; else n.al += d * ka; sucio = true; }
@@ -582,4 +594,3 @@ var CFG = {
   else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
 })();
-
