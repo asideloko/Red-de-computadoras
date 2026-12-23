@@ -251,13 +251,7 @@ var CFG = {
       q.fillStyle = gr; q.beginPath(); q.arc(m, m, m * .995, 0, TAU); q.fill();
       gr = q.createRadialGradient(m, m, m * .72, m, m, m);
       gr.addColorStop(0, 'rgba(190,205,200,0)'); gr.addColorStop(.7, 'rgba(195,210,205,.08)'); gr.addColorStop(.93, 'rgba(215,225,220,.22)'); gr.addColorStop(1, 'rgba(150,165,160,.05)');
-      q.fillStyle = gr; q.beginPath(); q.arc(m, m, m, 0, TAU); q.fill();
-      [[.64, .56, .9, '0,0,0', 0, .5], [.34, .24, .42, '230,242,255', .3, 0], [.3, .2, .12, '255,255,255', .55, 0], [.68, .9, .48, '90,200,255', .24, 0]].forEach(function (l) {
-        var h = q.createRadialGradient(l[0] * 1024, l[1] * 1024, 0, l[0] * 1024, l[1] * 1024, l[2] * 1024);
-        h.addColorStop(0, 'rgba(' + l[3] + ',' + l[4] + ')'); h.addColorStop(1, 'rgba(' + l[3] + ',' + l[5] + ')');
-        q.fillStyle = h; q.beginPath(); q.arc(m, m, m * .995, 0, TAU); q.fill();
-      });
-      return k;
+      q.fillStyle = gr; q.beginPath(); q.arc(m, m, m, 0, TAU); q.fill(); return k;
     })();
 
     /* ── texto: el recorte se calcula una vez por (fuente, ancho, texto) ── */
@@ -332,28 +326,6 @@ var CFG = {
       for (var k = 0; k < L[0]; k++) estrellas.push({ u: rnd(), v: rnd(), vel: L[1] * (.85 + rnd() * .3), s: L[2] + rnd() * (L[3] - L[2]), a: L[4] * (.7 + rnd() * .3), p: rnd() * TAU, w: TAU / (3 + rnd() * 6) });
     });
     var DX = .86, DY = -.5; /* dirección de la corriente */
-    var viaje = [];
-    for (i = 0; i < 260; i++) viaje.push({ x: (rnd() - .5) * 2, y: (rnd() - .5) * 2, z: rnd() });
-    var reja = []; for (i = 0; i < 4096; i++) reja.push(rnd());
-    function ruido(x, y) {
-      var xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi;
-      function h(a, b) { return reja[(a & 63) + (b & 63) * 64]; }
-      u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
-      return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v;
-    }
-    function fbm(x, y) { var s = 0, a = .5, o; for (o = 0; o < 5; o++) { s += a * ruido(x, y); x *= 2.03; y *= 2.03; a *= .5; } return s; }
-    /* rojo, naranja, amarillo, verde, cian, azul, violeta, magenta */
-    var NEB = [[244, 63, 94], [249, 115, 22], [245, 190, 11], [34, 197, 94], [34, 211, 238], [59, 100, 246], [139, 92, 246], [217, 70, 239]].map(function (col, c) {
-      var N = 192, k = document.createElement('canvas'); k.width = k.height = N;
-      var q = k.getContext('2d'), img = q.createImageData(N, N), x, y;
-      for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
-        var u = x / N * 4 + c * 7.3, v = y / N * 4 + c * 3.1, w = fbm(u + 1.7 * fbm(u, v), v + 1.7 * fbm(v + 5, u));
-        var borde = Math.max(0, 1 - Math.hypot(x / N - .5, y / N - .5) * 2), o4 = (y * N + x) * 4;
-        img.data[o4] = col[0]; img.data[o4 + 1] = col[1]; img.data[o4 + 2] = col[2];
-        img.data[o4 + 3] = 255 * clamp((w - .33) * 2.6, 0, 1) * Math.pow(borde, .8);
-      }
-      q.putImageData(img, 0, 0); return k;
-    });
     function fondo() {
       var S = Math.max(W, H) * 1.2, ox = (W - S) / 2, oy = (H - S) / 2, cxm = W / 2, cym = H / 2, k, p, x, y, d;
       /* la cámara mueve el fondo muy poco (profundidad), sin alterar la composición */
@@ -361,13 +333,13 @@ var CFG = {
       nn.globalCompositeOperation = 'source-over'; nn.globalAlpha = 1; nn.fillStyle = '#03050a'; nn.fillRect(0, 0, W, H);
       nn.globalCompositeOperation = 'lighter';
       var ar = tf * TAU / 600, ca = Math.cos(ar), sa = Math.sin(ar);
-      for (k = 0; k < NEB.length; k++) {
-        var ang = k * TAU / NEB.length + tf * .012, dist = S * (.22 + .07 * Math.sin(tf * .07 + k * 2));
-        d = S * (.72 + .06 * Math.sin(tf * .11 + k));
-        nn.save(); nn.translate(cxm + Math.cos(ang) * dist * .8 + px * .5, cym + Math.sin(ang) * dist + py * .5);
-        nn.rotate(tf * (k % 2 ? .022 : -.018) + k);
-        nn.globalAlpha = .3 + .08 * Math.sin(tf * .17 + k * 1.7);
-        nn.drawImage(NEB[k], -d / 2, -d / 2, d, d); nn.restore();
+      for (k = 0; k < nubes.length; k++) {
+        p = nubes[k];
+        var nx = p.bx + Math.sin(tf * p.w1 + p.p1) * p.ax, ny = p.by + Math.cos(tf * p.w2 + p.p2) * p.ay;
+        x = cxm + (nx * ca - ny * sa) * S + px * .5; y = cym + (nx * sa + ny * ca) * S + py * .5;
+        d = p.r * S * 2 * (1 + .08 * Math.sin(tf * p.wb + p.pb));
+        nn.globalAlpha = p.a * (.85 + .15 * Math.sin(tf * p.wb * .7 + p.pb));
+        nn.drawImage(SPN[p.c], x - d / 2, y - d / 2, d, d);
       }
       bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1; bg.drawImage(ncv, 0, 0, W, H);
       bg.globalCompositeOperation = 'lighter';
@@ -383,15 +355,6 @@ var CFG = {
         x = mod(p.u * S + tf * p.vel * S * DX, S) + ox + px * p.a; y = mod(p.v * S + tf * p.vel * S * DY, S) + oy + py * p.a;
         d = p.s * 3; bg.globalAlpha = p.a * (.6 + .4 * Math.sin(tf * p.w + p.p));
         bg.drawImage(SPS, x - d / 2, y - d / 2, d, d);
-      }
-      /* viaje por el espacio: las estrellas nacen al fondo y pasan junto a la cámara, sin fin */
-      var M = Math.max(W, H) * .5;
-      bg.strokeStyle = '#cfe0ff';
-      for (k = 0; k < viaje.length; k++) {
-        p = viaje[k];
-        var z = mod(p.z - tf * .025, 1) + .08, z2 = z + .004, lx = p.x * M * .3, ly = p.y * M * .3;
-        bg.globalAlpha = Math.min(1, (1.08 - z) * 1.3); bg.lineWidth = .4 + (1.08 - z) * 1.6; bg.lineCap = 'round';
-        bg.beginPath(); bg.moveTo(cxm + lx / z2, cym + ly / z2); bg.lineTo(cxm + lx / z, cym + ly / z); bg.stroke();
       }
       bg.globalAlpha = 1; bg.globalCompositeOperation = 'source-over';
     }
