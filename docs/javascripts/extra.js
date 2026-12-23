@@ -52,14 +52,32 @@ var CFG = {
     nodes.forEach(function (n) {
       if (n.d >= 2) {
         var h = Math.sin(n.i * 12.9898) * 43758.5453, u = h - Math.floor(h), v = (u * 97) % 1;
-        var r = Math.hypot(n.x, n.y) + (u - .5) * (n.d === 2 ? 70 : 120), a = Math.atan2(n.y, n.x) + (v - .5) * .05;
+        var r = clamp(Math.hypot(n.x, n.y) + (u - .5) * (n.d === 2 ? 150 : 230), 215, 610), a = Math.atan2(n.y, n.x) + (v - .5) * .16;
+        n.prof = .65 + ((u * 53) % 1) * .8;
         n.x = Math.cos(a) * r; n.y = Math.sin(a) * r;
       }
       n.bx = n.x; n.by = n.y;
     });
-    /* fibra apenas curvada */
+    /* enlaces cruzados decorativos (no representan relaciones entre conceptos) */
+    var malla = [], hojas = nodes.filter(function (n) { return n.d >= 2; });
+    hojas.forEach(function (n, k) {
+      var cerca = hojas.filter(function (m) { return m !== n && m.p !== n.i && n.p !== m.i && Math.hypot(m.x - n.x, m.y - n.y) < 150; });
+      if (cerca.length) malla.push([n, cerca[(k * 7) % cerca.length]]);
+    });
+    /* esferita mate: luz suave arriba a la izquierda y borde en sombra, sin destellos */
+    var BOLAS = {};
+    function bola(c) {
+      if (BOLAS[c]) return BOLAS[c];
+      var k = document.createElement('canvas'); k.width = k.height = 64; var q = k.getContext('2d'), v = c.split(',').map(Number);
+      function tono(f) { return 'rgb(' + v.map(function (x) { return Math.round(f > 0 ? x + (255 - x) * f : x * (1 + f)); }).join(',') + ')'; }
+      var gr = q.createRadialGradient(23, 22, 2, 32, 32, 32);
+      gr.addColorStop(0, tono(.35)); gr.addColorStop(.45, tono(0)); gr.addColorStop(1, tono(-.55));
+      q.fillStyle = gr; q.beginPath(); q.arc(32, 32, 31, 0, TAU); q.fill();
+      return (BOLAS[c] = k);
+    }
+    /* línea recta y fina */
     function fibra(a, b) {
-      var k = b.d > 1 ? (b.i % 2 ? .14 : -.14) : 0;
+      var k = 0;
       g.moveTo(a.sx, a.sy); g.quadraticCurveTo((a.sx + b.sx) / 2 - (b.sy - a.sy) * k, (a.sy + b.sy) / 2 + (b.sx - a.sx) * k, b.sx, b.sy);
     }
     /* los nodos son estáticos: su posición es fija, así se pueden seleccionar con precisión en cualquier dispositivo */
@@ -348,12 +366,18 @@ var CFG = {
         else cub[clamp(Math.round(ea * 4) - 1, 0, 3)].push(n);
       }
       g.lineWidth = .8;
+      g.lineWidth = .6;
+      temaN.forEach(function (T) {
+        g.strokeStyle = 'rgba(' + T.c + ',' + (sel ? .06 : .3) + ')'; g.beginPath();
+        malla.forEach(function (e) { if (e[0].t === T.t) { g.moveTo(e[0].sx, e[0].sy); g.lineTo(e[1].sx, e[1].sy); } });
+        g.stroke();
+      });
       cub.forEach(function (lst, b) {
         [3, 2, 1].forEach(function (d) {
           temaN.forEach(function (T) {
             var haz = lst.filter(function (m) { return m.t === T.t && Math.min(m.d, 3) === d; }); if (!haz.length) return;
-            g.lineWidth = [0, 2.8, 1.5, .8][d];
-            g.strokeStyle = 'rgba(' + T.c + ',' + [0, 1, .85, .65][d] * (b + 1) / 4 + ')'; g.beginPath();
+            g.lineWidth = [0, 2.2, 1, .6][d];
+            g.strokeStyle = 'rgba(' + T.c + ',' + [0, .9, .6, .45][d] * (b + 1) / 4 + ')'; g.beginPath();
             haz.forEach(function (m) { fibra(nodes[m.p], m); });
             g.stroke();
           });
@@ -371,10 +395,10 @@ var CFG = {
           n = nodes[i]; if ((n.al >= .5) !== !!pass || n.al < .03) continue;
           var r = clamp(base[n.d] * sz, 2, maxr[n.d]);
           if (n.d >= 2) r = Math.max(2, Math.min(r, nodes[n.p].gmin * (n.d === 2 ? .6 : .4)));
-          n.sr = r;
+          if (n.d >= 2) r *= n.prof; n.sr = r;
           if (n.sx < -40 || n.sx > W + 40 || n.sy < -40 || n.sy > H + 40) continue;
           if (n.d <= 2 || n.inpath || n.kid || n.sub) brillo(n.sx, n.sy, r * 3.6, n.c, .32 * n.al);
-          g.fillStyle = 'rgba(' + n.c + ',' + n.al + ')'; g.beginPath(); g.arc(n.sx, n.sy, r, 0, TAU); g.fill();
+          g.globalAlpha = n.al; g.drawImage(bola(n.c), n.sx - r * 1.15, n.sy - r * 1.15, r * 2.3, r * 2.3); g.globalAlpha = 1;
           
           if (n === sel || n === hover) { g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(n.sx, n.sy, r + 5, 0, TAU); g.stroke(); }
         }
@@ -558,3 +582,4 @@ var CFG = {
   else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
 })();
+
