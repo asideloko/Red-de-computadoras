@@ -223,7 +223,7 @@ print('nodos', len(nodos), 'prof máx', max(x['d'] for x in nodos))
 data = {'temas':[{'n':t['n'],'titulo':t['titulo'],'color':COL[t['n']]} for t in temas],
         'nodos':nodos}
 js = json.dumps(data, ensure_ascii=False, separators=(',',':')).replace('</','<\\/')
-lista = ''.join(f'<li><a href="https://asideloko.github.io/Fundamentos-de-Redes/01-TEMAS/tema-{t["n"]:02d}.html">{t["n"]:02d} · {t["titulo"]}</a> · <a href="https://asideloko.github.io/Networking-Lab/02-LABORATORIOS/lab-{t["n"]:02d}/index.html">Laboratorio</a></li>' for t in temas)
+lista = '<p>El mapa interactivo requiere JavaScript. Puedes consultar los <a href="https://asideloko.github.io/Fundamentos-de-Redes/">15 temas del libro Fundamentos de Redes</a> y sus <a href="https://asideloko.github.io/Networking-Lab/">laboratorios prácticos</a> en los enlaces de esta página.</p>'
 md = f'''---
 title: Red de computadoras
 description: Explora un mapa interactivo de redes de computadoras con más de 790 conceptos organizados en 15 temas, desde los fundamentos y componentes de red hasta el direccionamiento IP, los protocolos, la arquitectura, la seguridad y la implementación práctica.
@@ -240,7 +240,7 @@ hide:
 <div class="cosmos__ramas" hidden><ol></ol></div>
 <div class="cosmos__card" hidden></div>
 <div class="cosmos__barra"><div class="cosmos__tit"><strong>Red de computadoras</strong><small data-sub>Mapa interactivo de redes informáticas · 15 temas · más de 790 conceptos</small></div><div class="cosmos__botones"><button type="button" data-recorrido>Recorrido</button><button type="button" data-etiquetas aria-pressed="true">Etiquetas</button><button type="button" data-inicio>Inicio</button></div></div>
-<noscript><nav class="cosmos__noscript"><ol>{lista}</ol></nav></noscript>
+<noscript><nav class="cosmos__noscript" aria-label="Acceso alternativo">{lista}</nav></noscript>
 <script type="application/json" id="cosmos-data">{js}</script>
 </div>
 '''
