@@ -30,7 +30,7 @@ Los temas que abarca la ruta son:
 
 Este sitio forma parte de un ecosistema de tres sitios desarrollado por **Guillermo Castillo · SecOpsMX**. La portada reúne la ruta y el mapa de navegación; Fundamentos de Redes contiene la explicación de cada concepto, con texto, diagramas, imágenes y tablas; y Networking Lab agrupa los laboratorios donde esos conceptos se llevan a la práctica. Los tres se encuentran enlazados entre sí.
 
-Todo el contenido proviene de la obra del autor. El material conceptual, los diagramas, las tablas y los laboratorios fueron elaborados por él y no se recopilan de fuentes de internet ni de documentación oficial. La organización de la ruta, su orden y la manera de explicar cada concepto responden a ese mismo criterio de autoría.
+La autoría que se declara para este proyecto se refiere a los materiales originales elaborados para él, como la composición y disposición visual del mapa, la selección y organización creativa de sus contenidos, los textos propios y los recursos gráficos originales, en la medida en que sean protegibles y correspondan al autor. Esta declaración no reclama titularidad sobre hechos, conceptos, protocolos, estándares, métodos, procedimientos ni conocimientos técnicos generales representados en el mapa. Los materiales de terceros, cuando existan, conservan sus derechos y condiciones de uso.
 
 - Portada y ruta de navegación: https://asideloko.github.io/Red-de-computadoras/
 - Fundamentos de Redes: https://asideloko.github.io/Fundamentos-de-Redes/
