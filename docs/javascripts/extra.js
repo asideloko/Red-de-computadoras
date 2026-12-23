@@ -56,11 +56,11 @@ var CFG = {
     nodes.forEach(function (n) {
       n.fx = n.x; n.fy = n.y;
       var v = [0, 0, 0];
-      if (n.d === 1) { var y = 1 - 2 * (n.k + .5) / temaN.length, s = Math.sqrt(1 - y * y), a = n.k * 2.39996; v = [Math.cos(a) * s * 300, y * 300, Math.sin(a) * s * 300]; }
+      if (n.d === 1) v = [n.fx, n.fy, 0];
       else if (n.d > 1) {
-        var q = nodes[n.p].P, u = dir3(), L = (n.d === 2 ? 90 : 45) + al3() * (n.d === 2 ? 190 : 130);
-        v = [q[0] + u[0] * L, q[1] + u[1] * L, q[2] + u[2] * L];
-        var h = Math.hypot(v[0], v[1], v[2]); if (h > 540) { var f = (480 + al3() * 60) / h; v = [v[0] * f, v[1] * f, v[2] * f]; }
+        var q = nodes[n.p].P, ang = Math.atan2(q[1], q[0]) + (al3() - .5) * (n.d === 2 ? sec * 1.5 : .3);
+        var rad = Math.min(545, Math.hypot(q[0], q[1]) + (n.d === 2 ? 75 + al3() * 190 : 40 + al3() * 170));
+        v = [Math.cos(ang) * rad, Math.sin(ang) * rad, q[2] + (al3() - .5) * (n.d === 2 ? 300 : 190)];
       }
       n.P = v; n.z = 0; n.f = 1; n.pr = 1;
     });
@@ -73,17 +73,28 @@ var CFG = {
       if (best) malla.push([n, best]);
     });
     var giro = 0, mz = 1, pulsado = false;
+    /* cada rama gira en 3D sobre el eje centro→tema: el tema no se mueve y nada se desprende de él */
     function colocar() {
-      var c = Math.cos(giro), s = Math.sin(giro), ct = Math.cos(.38), st = Math.sin(.38);
       nodes.forEach(function (n) {
-        var X = n.P[0] * c + n.P[2] * s, Z = n.P[2] * c - n.P[0] * s, Y = n.P[1] * ct - Z * st;
-        Z = n.P[1] * st + Z * ct;
+        var X = n.P[0], Y = n.P[1], Z = n.P[2];
+        if (n.d > 1) {
+          var T = temaN[n.t - 1], h = Math.hypot(T.fx, T.fy), ax = T.fx / h, ay = T.fy / h;
+          var fi = giro * (n.t % 2 ? 1 : -1) + n.t, c = Math.cos(fi), s = Math.sin(fi);
+          var vx = X - T.fx, vy = Y - T.fy, k = (ax * vx + ay * vy) * (1 - c);
+          X = T.fx + vx * c + ay * Z * s + ax * k;
+          Y = T.fy + vy * c - ax * Z * s + ay * k;
+          Z = Z * c + (ax * vy - ay * vx) * s;
+        }
         var f = 2200 / (2200 - Z);
-        n.z = Z; n.f = 1 + (f - 1) * mz; n.pr = 1 - mz * .65 * (1 - clamp((Z + 540) / 1080, 0, 1));
+        n.z = Z; n.f = 1 + (f - 1) * mz; n.pr = 1 - mz * .3 * (1 - clamp((Z + 300) / 600, 0, 1));
         n.x = n.fx + (X * f - n.fx) * mz; n.y = n.fy + (Y * f - n.fy) * mz;
       });
     }
-    /* los nodos son estáticos: su posición es fija, así se pueden seleccionar con precisión en cualquier dispositivo */
+    /* fibra curva, como una dendrita */
+    function fibra(a, b) {
+      var k = (b.i % 2 ? .16 : -.16) * (b.d > 1 ? mz : 0);
+      g.moveTo(a.sx, a.sy); g.quadraticCurveTo((a.sx + b.sx) / 2 - (b.sy - a.sy) * k, (a.sy + b.sy) / 2 + (b.sx - a.sx) * k, b.sx, b.sy);
+    }
 
     /* ── estado ── */
     var W = 0, H = 0, vp = { w: 0, h: 0, ax: 0, ay: 0 };
@@ -322,6 +333,26 @@ var CFG = {
     var DX = .86, DY = -.5; /* dirección de la corriente */
     var viaje = [];
     for (i = 0; i < 260; i++) viaje.push({ x: (rnd() - .5) * 2, y: (rnd() - .5) * 2, z: rnd() });
+    var reja = []; for (i = 0; i < 4096; i++) reja.push(rnd());
+    function ruido(x, y) {
+      var xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi;
+      function h(a, b) { return reja[(a & 63) + (b & 63) * 64]; }
+      u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+      return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v;
+    }
+    function fbm(x, y) { var s = 0, a = .5, o; for (o = 0; o < 5; o++) { s += a * ruido(x, y); x *= 2.03; y *= 2.03; a *= .5; } return s; }
+    /* rojo, naranja, amarillo, verde, cian, azul, violeta, magenta */
+    var NEB = [[244, 63, 94], [249, 115, 22], [245, 190, 11], [34, 197, 94], [34, 211, 238], [59, 100, 246], [139, 92, 246], [217, 70, 239]].map(function (col, c) {
+      var N = 192, k = document.createElement('canvas'); k.width = k.height = N;
+      var q = k.getContext('2d'), img = q.createImageData(N, N), x, y;
+      for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+        var u = x / N * 4 + c * 7.3, v = y / N * 4 + c * 3.1, w = fbm(u + 1.7 * fbm(u, v), v + 1.7 * fbm(v + 5, u));
+        var borde = Math.max(0, 1 - Math.hypot(x / N - .5, y / N - .5) * 2), o4 = (y * N + x) * 4;
+        img.data[o4] = col[0]; img.data[o4 + 1] = col[1]; img.data[o4 + 2] = col[2];
+        img.data[o4 + 3] = 255 * clamp((w - .33) * 2.6, 0, 1) * Math.pow(borde, .8);
+      }
+      q.putImageData(img, 0, 0); return k;
+    });
     function fondo() {
       var S = Math.max(W, H) * 1.2, ox = (W - S) / 2, oy = (H - S) / 2, cxm = W / 2, cym = H / 2, k, p, x, y, d;
       /* la cámara mueve el fondo muy poco (profundidad), sin alterar la composición */
@@ -329,13 +360,13 @@ var CFG = {
       nn.globalCompositeOperation = 'source-over'; nn.globalAlpha = 1; nn.fillStyle = '#03050a'; nn.fillRect(0, 0, W, H);
       nn.globalCompositeOperation = 'lighter';
       var ar = tf * TAU / 600, ca = Math.cos(ar), sa = Math.sin(ar);
-      for (k = 0; k < nubes.length; k++) {
-        p = nubes[k];
-        var nx = p.bx + Math.sin(tf * p.w1 + p.p1) * p.ax, ny = p.by + Math.cos(tf * p.w2 + p.p2) * p.ay;
-        x = cxm + (nx * ca - ny * sa) * S + px * .5; y = cym + (nx * sa + ny * ca) * S + py * .5;
-        d = p.r * S * 2 * (1 + .08 * Math.sin(tf * p.wb + p.pb));
-        nn.globalAlpha = p.a * (.85 + .15 * Math.sin(tf * p.wb * .7 + p.pb));
-        nn.drawImage(SPN[p.c], x - d / 2, y - d / 2, d, d);
+      for (k = 0; k < NEB.length; k++) {
+        var ang = k * TAU / NEB.length + tf * .012, dist = S * (.22 + .07 * Math.sin(tf * .07 + k * 2));
+        d = S * (.72 + .06 * Math.sin(tf * .11 + k));
+        nn.save(); nn.translate(cxm + Math.cos(ang) * dist * .8 + px * .5, cym + Math.sin(ang) * dist + py * .5);
+        nn.rotate(tf * (k % 2 ? .022 : -.018) + k);
+        nn.globalAlpha = .5 + .12 * Math.sin(tf * .17 + k * 1.7);
+        nn.drawImage(NEB[k], -d / 2, -d / 2, d, d); nn.restore();
       }
       bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1; bg.drawImage(ncv, 0, 0, W, H);
       bg.globalCompositeOperation = 'lighter';
@@ -357,7 +388,7 @@ var CFG = {
       bg.strokeStyle = '#cfe0ff';
       for (k = 0; k < viaje.length; k++) {
         p = viaje[k];
-        var z = mod(p.z - tf * .035, 1) + .08, z2 = z + .025, lx = p.x * M * .3, ly = p.y * M * .3;
+        var z = mod(p.z - tf * .025, 1) + .08, z2 = z + .004, lx = p.x * M * .3, ly = p.y * M * .3;
         bg.globalAlpha = Math.min(1, (1.08 - z) * 1.3); bg.lineWidth = .4 + (1.08 - z) * 1.6; bg.lineCap = 'round';
         bg.beginPath(); bg.moveTo(cxm + lx / z2, cym + ly / z2); bg.lineTo(cxm + lx / z, cym + ly / z); bg.stroke();
       }
@@ -391,19 +422,30 @@ var CFG = {
         else cub[clamp(Math.round(ea * 4) - 1, 0, 3)].push(n);
       }
       if (mz > .05) {
-        g.lineWidth = .6; g.strokeStyle = 'rgba(140,190,255,' + .16 * mz + ')'; g.beginPath();
-        malla.forEach(function (e) { g.moveTo(e[0].sx, e[0].sy); g.lineTo(e[1].sx, e[1].sy); });
-        g.stroke();
+        g.lineWidth = .6;
+        temaN.forEach(function (T) {
+          g.strokeStyle = 'rgba(' + T.c + ',' + .3 * mz + ')'; g.beginPath();
+          malla.forEach(function (e) { if (e[0].t === T.t) { g.moveTo(e[0].sx, e[0].sy); g.lineTo(e[1].sx, e[1].sy); } });
+          g.stroke();
+        });
       }
       g.lineWidth = .8;
       cub.forEach(function (lst, b) {
         if (!lst.length) return;
         g.strokeStyle = 'rgba(205,225,232,' + (.3 * (b + 1) / 4) + ')'; g.beginPath();
-        lst.forEach(function (m) { var pa = nodes[m.p]; g.moveTo(pa.sx, pa.sy); g.lineTo(m.sx, m.sy); });
+        lst.forEach(function (m) { fibra(nodes[m.p], m); });
         g.stroke();
       });
       g.lineWidth = clamp(1.4 * Math.pow(cz, .4), 1.4, 3.4);
-      res.forEach(function (m) { var pa = nodes[m.p]; g.strokeStyle = 'rgba(' + m.c + ',.95)'; g.beginPath(); g.moveTo(pa.sx, pa.sy); g.lineTo(m.sx, m.sy); g.stroke(); });
+      res.forEach(function (m) { var pa = nodes[m.p]; g.strokeStyle = 'rgba(' + m.c + ',.95)'; g.beginPath(); fibra(pa, m); g.stroke(); });
+
+      /* troncos centro→tema, siempre visibles, con un impulso que los recorre */
+      temaN.forEach(function (T, k) {
+        var q = (tf * .35 + k * .137) % 1;
+        g.lineWidth = clamp(7 * cz, 2, 7); g.strokeStyle = 'rgba(' + T.c + ',' + .85 * T.al + ')';
+        g.beginPath(); g.moveTo(raiz.sx, raiz.sy); g.lineTo(T.sx, T.sy); g.stroke();
+        brillo(raiz.sx + (T.sx - raiz.sx) * q, raiz.sy + (T.sy - raiz.sy) * q, clamp(22 * cz, 6, 20), '255,255,255', .8 * T.al);
+      });
 
       /* nodos: tenues primero */
       var base = [0, 9, 5.8, 4.2, 3.2], maxr = [0, 24, 17, 13, 10], zr = Math.max(1, cz / zAjuste()), sz = Math.pow(zr, .5);
