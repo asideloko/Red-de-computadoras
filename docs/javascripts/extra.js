@@ -40,7 +40,7 @@ var CFG = {
       var cur = a0, tot = n.w;
       n.ch.forEach(function (c, k) {
         var span = (a1 - a0) * c.w / tot; repartir(c, cur, cur + span); cur += span;
-        if (!c.ch.length && c.d >= 3 && k % 2) { c.x *= 1.045; c.y *= 1.045; }
+        if (!c.ch.length && c.d >= 3 && k % 2) { c.x *= 1.015; c.y *= 1.015; }
       });
     }
     var sec = TAU / temaN.length;
@@ -53,7 +53,7 @@ var CFG = {
     nodes.forEach(function (n) {
       if (n.d >= 2) {
         var h = Math.sin(n.i * 12.9898) * 43758.5453, u = h - Math.floor(h), v = (u * 97) % 1;
-        var r = clamp(Math.hypot(n.x, n.y) + (u - .5) * (n.d === 2 ? 150 : 230), 215, 610), a = Math.atan2(n.y, n.x) + (v - .5) * .16;
+        var r = clamp(Math.hypot(n.x, n.y) + (u - .5) * (n.d === 2 ? 150 : 230), 230, 630), a = Math.atan2(n.y, n.x) + (v - .5) * .16;
         n.prof = .65 + ((u * 53) % 1) * .8;
         n.x = Math.cos(a) * r; n.y = Math.sin(a) * r;
       }
@@ -354,10 +354,7 @@ var CFG = {
       /* esfera de cristal (translúcida: deja ver el fondo); las nebulosas por rama van encima */
       ll.clearRect(0, 0, W, H);
       imgRecorte(ll, ESF, o.x, o.y, rr * 1.005, 1);
-      g.lineWidth = Math.max(1, rr * .006); g.strokeStyle = 'rgba(235,245,240,.2)'; g.beginPath(); g.arc(o.x, o.y, rr, 0, TAU); g.stroke();
-
-      g.lineWidth = 1; g.strokeStyle = 'rgba(190,215,255,.09)';
-      for (i = 0; i < 4; i++) { g.beginPath(); g.ellipse(o.x, o.y, Math.max(.5, rr * Math.abs(Math.cos(tf * .18 + i * TAU / 8))), rr, 0, 0, TAU); g.stroke(); }
+      /* La esfera no lleva contornos ni meridianos: solo volumen translúcido mediante ESF. */
 
       for (i = 0; i < nodes.length; i++) { n = nodes[i]; p = proy(n.x, n.y); n.sx = p.x; n.sy = p.y; n.sr = 0; }
 
