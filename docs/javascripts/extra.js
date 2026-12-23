@@ -59,7 +59,7 @@ var CFG = {
     });
     /* fibra apenas curvada */
     function fibra(a, b) {
-      var k = b.d > 1 ? (b.i % 2 ? .08 : -.08) : 0;
+      var k = b.d > 1 ? (b.i % 2 ? .14 : -.14) : 0;
       g.moveTo(a.sx, a.sy); g.quadraticCurveTo((a.sx + b.sx) / 2 - (b.sy - a.sy) * k, (a.sy + b.sy) / 2 + (b.sx - a.sx) * k, b.sx, b.sy);
     }
     /* los nodos son estáticos: su posición es fija, así se pueden seleccionar con precisión en cualquier dispositivo */
@@ -139,7 +139,7 @@ var CFG = {
       nodes.forEach(function (n) {
         var t;
         if (n === raiz) t = 1;
-        else if (!sel) t = n.d <= 3 ? .86 : .6;
+        else if (!sel) t = 1;
         else if (n.inpath || n.kid) t = 1;
         else if (n.sub) t = tour ? .08 : .9;
         else if (n.t === sel.t) t = tour ? .06 : .22;
@@ -209,7 +209,7 @@ var CFG = {
       var k = img.width / (2 * r);
       c2.globalAlpha = a; c2.drawImage(img, (x0 - (x - r)) * k, (y0 - (y - r)) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0); c2.globalAlpha = 1;
     }
-    function brillo(x, y, r, c, a) { imgRecorte(g, glow(c), x, y, r, a); }
+    function brillo() {} /* sin brillos ni reflejos */
     /* esfera de cristal: sus degradados son proporcionales al radio, así que se pre-renderizan una vez */
     var ESF = (function () {
       var k = document.createElement('canvas'); k.width = k.height = 1024; var q = k.getContext('2d'), m = 512, gr;
@@ -288,8 +288,8 @@ var CFG = {
     var i;
     for (i = 0; i < 8; i++) nubes.push({ c: i % 4, bx: (rnd() - .5) * .7, by: (rnd() - .5) * .7, ax: .05 + rnd() * .1, ay: .05 + rnd() * .1,
       w1: TAU / (70 + rnd() * 60), w2: TAU / (80 + rnd() * 70), p1: rnd() * TAU, p2: rnd() * TAU, r: .26 + rnd() * .2, a: .13 + rnd() * .1, wb: TAU / (18 + rnd() * 14), pb: rnd() * TAU });
-    for (i = 0; i < 36; i++) polvo.push({ u: rnd(), v: rnd(), c: Math.floor(rnd() * 4), r: 22 + rnd() * 56, a: .05 + rnd() * .08, vel: .003 + rnd() * .005, p: rnd() * TAU, w: TAU / (14 + rnd() * 16) });
-    [[70, .005, 1.2, 2.4, .35], [45, .009, 2, 3.6, .55], [25, .016, 3, 5.5, .8]].forEach(function (L) {
+    for (i = 0; i < 0; i++) polvo.push({ u: rnd(), v: rnd(), c: Math.floor(rnd() * 4), r: 22 + rnd() * 56, a: .05 + rnd() * .08, vel: .003 + rnd() * .005, p: rnd() * TAU, w: TAU / (14 + rnd() * 16) });
+    [].forEach(function (L) {
       for (var k = 0; k < L[0]; k++) estrellas.push({ u: rnd(), v: rnd(), vel: L[1] * (.85 + rnd() * .3), s: L[2] + rnd() * (L[3] - L[2]), a: L[4] * (.7 + rnd() * .3), p: rnd() * TAU, w: TAU / (3 + rnd() * 6) });
     });
     var DX = .86, DY = -.5; /* dirección de la corriente */
@@ -305,7 +305,7 @@ var CFG = {
         var nx = p.bx + Math.sin(tf * p.w1 + p.p1) * p.ax, ny = p.by + Math.cos(tf * p.w2 + p.p2) * p.ay;
         x = cxm + (nx * ca - ny * sa) * S + px * .5; y = cym + (nx * sa + ny * ca) * S + py * .5;
         d = p.r * S * 2 * (1 + .08 * Math.sin(tf * p.wb + p.pb));
-        nn.globalAlpha = p.a * (.85 + .15 * Math.sin(tf * p.wb * .7 + p.pb));
+        nn.globalAlpha = p.a * .6 * (.85 + .15 * Math.sin(tf * p.wb * .7 + p.pb));
         nn.drawImage(SPN[p.c], x - d / 2, y - d / 2, d, d);
       }
       bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1; bg.drawImage(ncv, 0, 0, W, H);
@@ -333,14 +333,6 @@ var CFG = {
       var o = proy(0, 0), rr = DOME * cz;
       /* esfera de cristal (translúcida: deja ver el fondo); las nebulosas por rama van encima */
       ll.clearRect(0, 0, W, H);
-      imgRecorte(ll, ESF, o.x, o.y, rr * 1.005, 1);
-      /* nebulosas por rama */
-      ll.globalCompositeOperation = 'lighter';
-      imgRecorte(ll, glow('40,160,200'), o.x, o.y, 330 * cz, .2);
-      temaN.forEach(function (t, k) { var q = proy(Math.cos(t.ang) * 340, Math.sin(t.ang) * 340); imgRecorte(ll, glow(t.c), q.x, q.y, 270 * cz, neb[k].a); });
-      ll.globalCompositeOperation = 'source-over';
-      g.lineWidth = Math.max(1, rr * .006); g.strokeStyle = 'rgba(235,245,240,.2)'; g.beginPath(); g.arc(o.x, o.y, rr, 0, TAU); g.stroke();
-
       for (i = 0; i < nodes.length; i++) { n = nodes[i]; p = proy(n.x, n.y); n.sx = p.x; n.sy = p.y; n.sr = 0; }
 
       /* ramas (aristas): las tenues se agrupan por transparencia y se trazan de una vez */
@@ -354,30 +346,33 @@ var CFG = {
       }
       g.lineWidth = .8;
       cub.forEach(function (lst, b) {
-        temaN.forEach(function (T) {
-          var haz = lst.filter(function (m) { return m.t === T.t; }); if (!haz.length) return;
-          g.strokeStyle = 'rgba(' + T.c + ',' + .5 * (b + 1) / 4 + ')'; g.beginPath();
-          haz.forEach(function (m) { fibra(nodes[m.p], m); });
-          g.stroke();
+        [3, 2, 1].forEach(function (d) {
+          temaN.forEach(function (T) {
+            var haz = lst.filter(function (m) { return m.t === T.t && Math.min(m.d, 3) === d; }); if (!haz.length) return;
+            g.lineWidth = [0, 2.8, 1.5, .8][d];
+            g.strokeStyle = 'rgba(' + T.c + ',' + [0, 1, .85, .65][d] * (b + 1) / 4 + ')'; g.beginPath();
+            haz.forEach(function (m) { fibra(nodes[m.p], m); });
+            g.stroke();
+          });
         });
       });
       g.lineWidth = clamp(1.4 * Math.pow(cz, .4), 1.4, 3.4);
       res.forEach(function (m) { var pa = nodes[m.p]; g.strokeStyle = 'rgba(' + m.c + ',.95)'; g.beginPath(); fibra(pa, m); g.stroke(); });
 
       /* nodos: tenues primero */
-      var base = [0, 9, 5.8, 4.2, 3.2], maxr = [0, 24, 17, 13, 10], zr = Math.max(1, cz / zAjuste()), sz = Math.pow(zr, .5);
+      var base = [0, 11, 5, 2.3, 2], maxr = [0, 26, 16, 9, 8], zr = Math.max(1, cz / zAjuste()), sz = Math.pow(zr, .5);
       nodes.forEach(function (q) { var sb = q.ch, m = 1e9, j; for (j = 1; j < sb.length; j++) m = Math.min(m, Math.hypot(sb[j].sx - sb[j - 1].sx, sb[j].sy - sb[j - 1].sy)); q.gmin = m; });
       g.globalCompositeOperation = 'source-over';
       [0, 1].forEach(function (pass) {
         for (i = 1; i < nodes.length; i++) {
           n = nodes[i]; if ((n.al >= .5) !== !!pass || n.al < .03) continue;
           var r = clamp(base[n.d] * sz, 2, maxr[n.d]);
-          if (n.d >= 1) r = Math.max(2, Math.min(r, nodes[n.p].gmin * .4));
+          if (n.d >= 2) r = Math.max(2, Math.min(r, nodes[n.p].gmin * (n.d === 2 ? .6 : .4)));
           n.sr = r;
           if (n.sx < -40 || n.sx > W + 40 || n.sy < -40 || n.sy > H + 40) continue;
           if (n.d <= 2 || n.inpath || n.kid || n.sub) brillo(n.sx, n.sy, r * 3.6, n.c, .32 * n.al);
           g.fillStyle = 'rgba(' + n.c + ',' + n.al + ')'; g.beginPath(); g.arc(n.sx, n.sy, r, 0, TAU); g.fill();
-          if (n.d <= 2 || n.inpath || n.kid) { g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,' + .55 * n.al + ')'; g.stroke(); }
+          
           if (n === sel || n === hover) { g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(n.sx, n.sy, r + 5, 0, TAU); g.stroke(); }
         }
       });
