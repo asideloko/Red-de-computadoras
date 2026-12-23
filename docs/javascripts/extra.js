@@ -123,7 +123,7 @@ var CFG = {
       var top = 54, bottom = H - bar.offsetHeight - 26 - (card.hidden ? 0 : card.offsetHeight + 10);
       vp.w = W; vp.h = Math.max(160, bottom - top); vp.ax = W / 2; vp.ay = top + vp.h / 2;
     }
-    function zAjuste() { return Math.min(vp.w, vp.h) * .5 / (DOME + 40); }
+    function zAjuste() { return Math.min(vp.w, vp.h) * .5 / (DOME * 1.19); }
     function enfocar(n) {
       vista();
       if (!n) { tgt.rot = 0; tgt.cx = 0; tgt.cy = 0; tgt.z = zFoco = zAjuste(); return; }
@@ -232,10 +232,21 @@ var CFG = {
     /* esfera de cristal: sus degradados son proporcionales al radio, así que se pre-renderizan una vez */
     var ESF = (function () {
       var k = document.createElement('canvas'); k.width = k.height = 1024; var q = k.getContext('2d'), m = 512, gr;
-      gr = q.createRadialGradient(m, m, 0, m, m, m * .995);
-      gr.addColorStop(0, 'rgba(16,34,48,.45)'); gr.addColorStop(.85, 'rgba(8,14,22,.36)'); gr.addColorStop(1, 'rgba(8,12,18,.2)');
-      q.fillStyle = gr; q.beginPath(); q.arc(m, m, m * .995, 0, TAU); q.fill();
-      /* Sin segundo degradado periférico: evita el aro luminoso que dibujaba el borde de la esfera. */
+      function disco(x, y, r, stops) {
+        gr = q.createRadialGradient(x, y, 0, x, y, r);
+        stops.forEach(function (p) { gr.addColorStop(p[0], p[1]); });
+        q.fillStyle = gr; q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill();
+      }
+      disco(m, m, m - 2, [[0, '#0d2a3c'], [.55, '#0a1620'], [.84, '#0b1114'], [.875, '#20282a'], [.95, '#2b3331'], [.985, '#1b2220'], [1, 'rgba(10,14,14,0)']]);
+      q.globalCompositeOperation = 'lighter';
+      [[.43, .34, .2, '95,35,110'], [.62, .33, .2, '55,95,25'], [.4, .6, .24, '20,75,120'], [.55, .68, .19, '85,30,95'], [.68, .56, .2, '20,70,110']].forEach(function (n) {
+        disco(n[0] * 1024, n[1] * 1024, n[2] * 1024, [[0, 'rgba(' + n[3] + ',.5)'], [1, 'rgba(' + n[3] + ',0)']]);
+      });
+      /* grano de la membrana */
+      for (var p = 0; p < 2600; p++) {
+        var an = p * 2.39996, ra = m * (.86 + .12 * ((p * .618) % 1));
+        q.fillStyle = 'rgba(170,200,190,' + (.02 + (p % 5) * .012) + ')'; q.fillRect(m + Math.cos(an) * ra, m + Math.sin(an) * ra, 3, 3);
+      }
       return k;
     })();
 
@@ -352,7 +363,7 @@ var CFG = {
       var o = proy(0, 0), rr = DOME * cz;
       /* esfera de cristal (translúcida: deja ver el fondo); las nebulosas por rama van encima */
       ll.clearRect(0, 0, W, H);
-      imgRecorte(ll, ESF, o.x, o.y, rr * 1.005, 1);
+      imgRecorte(ll, ESF, o.x, o.y, rr * 1.18, 1);
       /* La esfera no lleva contornos ni meridianos: solo volumen translúcido mediante ESF. */
 
       for (i = 0; i < nodes.length; i++) { n = nodes[i]; p = proy(n.x, n.y); n.sx = p.x; n.sy = p.y; n.sr = 0; }
@@ -368,17 +379,12 @@ var CFG = {
       }
       g.lineWidth = .8;
       g.lineWidth = .6;
-      temaN.forEach(function (T) {
-        g.strokeStyle = 'rgba(' + T.c + ',' + (sel ? .06 : .3) + ')'; g.beginPath();
-        malla.forEach(function (e) { if (e[0].t === T.t) { g.moveTo(e[0].sx, e[0].sy); g.lineTo(e[1].sx, e[1].sy); } });
-        g.stroke();
-      });
       cub.forEach(function (lst, b) {
         [3, 2, 1].forEach(function (d) {
           temaN.forEach(function (T) {
             var haz = lst.filter(function (m) { return m.t === T.t && Math.min(m.d, 3) === d; }); if (!haz.length) return;
             g.lineWidth = [0, 2.2, 1, .6][d];
-            g.strokeStyle = 'rgba(' + T.c + ',' + [0, .9, .6, .45][d] * (b + 1) / 4 + ')'; g.beginPath();
+            g.strokeStyle = 'rgba(205,238,225,' + [0, .8, .6, .5][d] * (b + 1) / 4 + ')'; g.beginPath();
             haz.forEach(function (m) { fibra(nodes[m.p], m); });
             g.stroke();
           });
