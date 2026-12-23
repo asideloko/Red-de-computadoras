@@ -60,7 +60,7 @@ var CFG = {
       else if (n.d > 1) {
         var q = nodes[n.p].P, ang = Math.atan2(q[1], q[0]) + (al3() - .5) * (n.d === 2 ? sec * 1.5 : .3);
         var rad = Math.min(545, Math.hypot(q[0], q[1]) + (n.d === 2 ? 75 + al3() * 190 : 40 + al3() * 170));
-        v = [Math.cos(ang) * rad, Math.sin(ang) * rad, q[2] + (al3() - .5) * (n.d === 2 ? 300 : 190)];
+        v = [Math.cos(ang) * rad, Math.sin(ang) * rad, q[2] + (al3() - .5) * (n.d === 2 ? 440 : 240)];
       }
       n.P = v; n.z = 0; n.f = 1; n.pr = 1;
     });
@@ -86,14 +86,15 @@ var CFG = {
           Z = Z * c + (ax * vy - ay * vx) * s;
         }
         var f = 2200 / (2200 - Z);
-        n.z = Z; n.f = 1 + (f - 1) * mz; n.pr = 1 - mz * .3 * (1 - clamp((Z + 300) / 600, 0, 1));
+        n.z = Z; n.f = 1 + (f - 1) * mz; n.pr = 1 - mz * .3 * (1 - clamp((Z + 400) / 800, 0, 1));
         n.x = n.fx + (X * f - n.fx) * mz; n.y = n.fy + (Y * f - n.fy) * mz;
       });
     }
     /* fibra curva, como una dendrita */
     function fibra(a, b) {
-      var k = (b.i % 2 ? .16 : -.16) * (b.d > 1 ? mz : 0);
-      g.moveTo(a.sx, a.sy); g.quadraticCurveTo((a.sx + b.sx) / 2 - (b.sy - a.sy) * k, (a.sy + b.sy) / 2 + (b.sx - a.sx) * k, b.sx, b.sy);
+      var dx = b.sx - a.sx, dy = b.sy - a.sy, k = (.14 + .1 * Math.sin(b.i * 2.4 + tf * .6)) * (b.i % 2 ? 1 : -1) * mz;
+      g.moveTo(a.sx, a.sy);
+      g.bezierCurveTo(a.sx + dx * .33 - dy * k, a.sy + dy * .33 + dx * k, a.sx + dx * .66 + dy * k * .7, a.sy + dy * .66 - dx * k * .7, b.sx, b.sy);
     }
 
     /* ── estado ── */
@@ -365,7 +366,7 @@ var CFG = {
         d = S * (.72 + .06 * Math.sin(tf * .11 + k));
         nn.save(); nn.translate(cxm + Math.cos(ang) * dist * .8 + px * .5, cym + Math.sin(ang) * dist + py * .5);
         nn.rotate(tf * (k % 2 ? .022 : -.018) + k);
-        nn.globalAlpha = .5 + .12 * Math.sin(tf * .17 + k * 1.7);
+        nn.globalAlpha = .3 + .08 * Math.sin(tf * .17 + k * 1.7);
         nn.drawImage(NEB[k], -d / 2, -d / 2, d, d); nn.restore();
       }
       bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1; bg.drawImage(ncv, 0, 0, W, H);
@@ -430,20 +431,32 @@ var CFG = {
         });
       }
       g.lineWidth = .8;
+      g.globalCompositeOperation = 'lighter';
       cub.forEach(function (lst, b) {
-        if (!lst.length) return;
-        g.strokeStyle = 'rgba(205,225,232,' + (.3 * (b + 1) / 4) + ')'; g.beginPath();
-        lst.forEach(function (m) { fibra(nodes[m.p], m); });
-        g.stroke();
+        temaN.forEach(function (T) {
+          var haz = lst.filter(function (m) { return m.t === T.t; }); if (!haz.length) return;
+          g.beginPath();
+          haz.forEach(function (m) {
+            fibra(nodes[m.p], m);
+            if (!m.ch.length && mz > .05) { /* pestaña que escapa hacia fuera */
+              var ex = (m.sx - raiz.sx) * .2 * mz, ey = (m.sy - raiz.sy) * .2 * mz, w = Math.sin(m.i + tf * .8) * .6;
+              g.moveTo(m.sx, m.sy); g.quadraticCurveTo(m.sx + ex * .5 - ey * w, m.sy + ey * .5 + ex * w, m.sx + ex, m.sy + ey);
+            }
+          });
+          g.strokeStyle = 'rgba(' + T.c + ',' + .14 * (b + 1) / 4 + ')'; g.lineWidth = 3.2; g.stroke(); /* halo */
+          g.strokeStyle = 'rgba(' + T.c + ',' + .8 * (b + 1) / 4 + ')'; g.lineWidth = .9; g.stroke();
+        });
       });
+      g.globalCompositeOperation = 'source-over';
       g.lineWidth = clamp(1.4 * Math.pow(cz, .4), 1.4, 3.4);
       res.forEach(function (m) { var pa = nodes[m.p]; g.strokeStyle = 'rgba(' + m.c + ',.95)'; g.beginPath(); fibra(pa, m); g.stroke(); });
 
       /* troncos centro→tema, siempre visibles, con un impulso que los recorre */
       temaN.forEach(function (T, k) {
         var q = (tf * .35 + k * .137) % 1;
-        g.lineWidth = clamp(7 * cz, 2, 7); g.strokeStyle = 'rgba(' + T.c + ',' + .85 * T.al + ')';
-        g.beginPath(); g.moveTo(raiz.sx, raiz.sy); g.lineTo(T.sx, T.sy); g.stroke();
+        g.beginPath(); g.moveTo(raiz.sx, raiz.sy); g.lineTo(T.sx, T.sy);
+        g.lineWidth = clamp(14 * cz, 4, 14); g.strokeStyle = 'rgba(' + T.c + ',' + .25 * T.al + ')'; g.stroke();
+        g.lineWidth = clamp(4 * cz, 1.5, 4); g.strokeStyle = 'rgba(' + T.c + ',' + T.al + ')'; g.stroke();
         brillo(raiz.sx + (T.sx - raiz.sx) * q, raiz.sy + (T.sy - raiz.sy) * q, clamp(22 * cz, 6, 20), '255,255,255', .8 * T.al);
       });
 
@@ -459,7 +472,7 @@ var CFG = {
           if (n.d >= 1) r = Math.max(2, Math.min(r, nodes[n.p].gmin * .4));
           r *= n.f; n.sr = r; var av = n.al * n.pr;
           if (n.sx < -40 || n.sx > W + 40 || n.sy < -40 || n.sy > H + 40) continue;
-          if (n.d <= 2 || n.inpath || n.kid || n.sub) brillo(n.sx, n.sy, r * 3.6, n.c, .38 * av);
+          g.globalCompositeOperation = 'lighter'; brillo(n.sx, n.sy, r * 3.8, n.c, .55 * av); g.globalCompositeOperation = 'source-over';
           g.fillStyle = 'rgba(' + n.c + ',' + av + ')'; g.beginPath(); g.arc(n.sx, n.sy, r, 0, TAU); g.fill();
           if (n.d <= 2 || n.inpath || n.kid) { g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,' + .55 * av + ')'; g.stroke(); }
           if (n === sel || n === hover) { g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(n.sx, n.sy, r + 5, 0, TAU); g.stroke(); }
