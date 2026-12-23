@@ -75,3 +75,27 @@ body:has(.cosmos) .md-content__inner::before, body:has(.cosmos) .md-content__inn
   color: #e7defc; font-size: 1.15rem; line-height: 1; backdrop-filter: blur(6px);
 }
 .cosmos__rot button:hover { background: rgba(124, 58, 237, .55); }
+
+/* Aviso de derechos de autor: jerarquía de encabezados alineada con los
+   documentos editoriales de Fundamentos de Redes y NETWORKING Lab. */
+.md-typeset h2 {
+  color: #f4f2ff;
+  font-family: 'Chakra Petch', system-ui, sans-serif;
+  font-size: 1.4em;
+  font-weight: 700;
+  letter-spacing: .01em;
+  line-height: 1.35;
+  margin-top: 2.2em;
+  padding: .15em 0 .3em .7em;
+  border-left: 4px solid #8b5cf6;
+  border-bottom: 1px solid rgba(139, 92, 246, .28);
+}
+.md-typeset h3 {
+  color: #d7cdfa;
+  font-family: 'Chakra Petch', system-ui, sans-serif;
+  font-size: 1.12em;
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 1.4;
+  margin-top: 1.8em;
+}
