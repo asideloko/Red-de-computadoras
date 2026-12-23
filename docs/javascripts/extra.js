@@ -288,8 +288,8 @@ var CFG = {
     var i;
     for (i = 0; i < 8; i++) nubes.push({ c: i % 4, bx: (rnd() - .5) * .7, by: (rnd() - .5) * .7, ax: .05 + rnd() * .1, ay: .05 + rnd() * .1,
       w1: TAU / (70 + rnd() * 60), w2: TAU / (80 + rnd() * 70), p1: rnd() * TAU, p2: rnd() * TAU, r: .26 + rnd() * .2, a: .13 + rnd() * .1, wb: TAU / (18 + rnd() * 14), pb: rnd() * TAU });
-    for (i = 0; i < 0; i++) polvo.push({ u: rnd(), v: rnd(), c: Math.floor(rnd() * 4), r: 22 + rnd() * 56, a: .05 + rnd() * .08, vel: .003 + rnd() * .005, p: rnd() * TAU, w: TAU / (14 + rnd() * 16) });
-    [].forEach(function (L) {
+    for (i = 0; i < 36; i++) polvo.push({ u: rnd(), v: rnd(), c: Math.floor(rnd() * 4), r: 22 + rnd() * 56, a: .05 + rnd() * .08, vel: .003 + rnd() * .005, p: rnd() * TAU, w: TAU / (14 + rnd() * 16) });
+    [[70, .005, 1.2, 2.4, .35], [45, .009, 2, 3.6, .55], [25, .016, 3, 5.5, .8]].forEach(function (L) {
       for (var k = 0; k < L[0]; k++) estrellas.push({ u: rnd(), v: rnd(), vel: L[1] * (.85 + rnd() * .3), s: L[2] + rnd() * (L[3] - L[2]), a: L[4] * (.7 + rnd() * .3), p: rnd() * TAU, w: TAU / (3 + rnd() * 6) });
     });
     var DX = .86, DY = -.5; /* dirección de la corriente */
@@ -305,7 +305,7 @@ var CFG = {
         var nx = p.bx + Math.sin(tf * p.w1 + p.p1) * p.ax, ny = p.by + Math.cos(tf * p.w2 + p.p2) * p.ay;
         x = cxm + (nx * ca - ny * sa) * S + px * .5; y = cym + (nx * sa + ny * ca) * S + py * .5;
         d = p.r * S * 2 * (1 + .08 * Math.sin(tf * p.wb + p.pb));
-        nn.globalAlpha = p.a * .6 * (.85 + .15 * Math.sin(tf * p.wb * .7 + p.pb));
+        nn.globalAlpha = p.a * (.85 + .15 * Math.sin(tf * p.wb * .7 + p.pb));
         nn.drawImage(SPN[p.c], x - d / 2, y - d / 2, d, d);
       }
       bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1; bg.drawImage(ncv, 0, 0, W, H);
@@ -333,6 +333,9 @@ var CFG = {
       var o = proy(0, 0), rr = DOME * cz;
       /* esfera de cristal (translúcida: deja ver el fondo); las nebulosas por rama van encima */
       ll.clearRect(0, 0, W, H);
+      imgRecorte(ll, ESF, o.x, o.y, rr * 1.005, 1);
+      g.lineWidth = Math.max(1, rr * .006); g.strokeStyle = 'rgba(235,245,240,.2)'; g.beginPath(); g.arc(o.x, o.y, rr, 0, TAU); g.stroke();
+
       for (i = 0; i < nodes.length; i++) { n = nodes[i]; p = proy(n.x, n.y); n.sx = p.x; n.sy = p.y; n.sr = 0; }
 
       /* ramas (aristas): las tenues se agrupan por transparencia y se trazan de una vez */
