@@ -74,6 +74,9 @@ var CFG = {
       var gr = q.createRadialGradient(23, 22, 2, 32, 32, 32);
       gr.addColorStop(0, tono(.35)); gr.addColorStop(.45, tono(0)); gr.addColorStop(1, tono(-.55));
       q.fillStyle = gr; q.beginPath(); q.arc(32, 32, 31, 0, TAU); q.fill();
+      gr = q.createRadialGradient(22, 19, 0, 22, 19, 12);
+      gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      q.fillStyle = gr; q.fillRect(0, 0, 64, 64);
       return (BOLAS[c] = k);
     }
     /* línea recta y fina */
@@ -145,9 +148,24 @@ var CFG = {
       var rcx = (x0 + x1) / 2 + (lab / 2) / z, rcy = (y0 + y1) / 2;
       tgt.rot = rot; tgt.cx = rcx * c + rcy * s; tgt.cy = -rcx * s + rcy * c; tgt.z = z; zFoco = z;
     }
-    function proy(x, y) {
+    /* ── esfera 3D: el mapa plano se envuelve en un globo (m=1) y se despliega al explorar (m=0) ── */
+    var esf = { m: 1, yaw: 0, pit: -.25 };
+    function plano(x, y) {
       var dx = x - cam.cx, dy = y - cam.cy, c = Math.cos(cam.rot), s = Math.sin(cam.rot);
       return { x: vp.ax + (dx * c - dy * s) * cam.z, y: vp.ay + (dx * s + dy * c) * cam.z };
+    }
+
+    function proy3(n) {
+      var f = plano(n.x, n.y), m = esf.m; n.fz = 1; n.fs = 1;
+      if (m < .001 || n === raiz) { n.sx = f.x; n.sy = f.y; return; }
+      var th = Math.min(3, Math.hypot(n.x, n.y) / 630 * 2.6), ph = Math.atan2(n.y, n.x);
+      var x = Math.sin(th) * Math.cos(ph), y = Math.sin(th) * Math.sin(ph), z = Math.cos(th);
+      var cy = Math.cos(esf.yaw), sy = Math.sin(esf.yaw), x1 = x * cy + z * sy, z1 = z * cy - x * sy;
+      var cp = Math.cos(esf.pit), sp = Math.sin(esf.pit), y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+      var k = 2.8 / (2.8 - z2) * .9, o = plano(0, 0), R = DOME * cam.z * .92;
+      n.sx = f.x + (o.x + x1 * R * k - f.x) * m; n.sy = f.y + (o.y + y2 * R * k - f.y) * m;
+      var d = (z2 + 1) / 2;
+      n.fz = 1 - m * (1 - (.18 + .82 * d)); n.fs = 1 - m * (1 - (.55 + .7 * d));
     }
 
     /* ── selección ── */
@@ -191,7 +209,7 @@ var CFG = {
       if (!n || n === raiz) { reiniciar(); return; }
       sel = n; marcar(); cardPintar(); enfocar(n);
     }
-    function reiniciar() { sel = null; marcar(); cardPintar(); enfocar(null); }
+    function reiniciar() { esf.pit = -.25; sel = null; marcar(); cardPintar(); enfocar(null); }
 
     /* ── recorrido ── */
     function parar() { if (tour) { clearTimeout(tour.t); tour = null; sub.textContent = subTxt; if (sel) marcar(); } bRec.classList.remove('on'); bRec.textContent = 'Recorrido'; }
@@ -228,13 +246,17 @@ var CFG = {
       var k = img.width / (2 * r);
       c2.globalAlpha = a; c2.drawImage(img, (x0 - (x - r)) * k, (y0 - (y - r)) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0); c2.globalAlpha = 1;
     }
-    function brillo() {} /* sin brillos ni reflejos */
+    function brillo(x, y, r, c, a) { g.globalCompositeOperation = 'lighter'; imgRecorte(g, glow(c), x, y, r, a); g.globalCompositeOperation = 'source-over'; }
     /* esfera de cristal: sus degradados son proporcionales al radio, así que se pre-renderizan una vez */
     var ESF = (function () {
       var k = document.createElement('canvas'); k.width = k.height = 1024; var q = k.getContext('2d'), m = 512, gr;
       gr = q.createRadialGradient(m, m, 0, m, m, m * .995);
       gr.addColorStop(0, 'rgba(16,34,48,.45)'); gr.addColorStop(.85, 'rgba(8,14,22,.36)'); gr.addColorStop(1, 'rgba(8,12,18,.2)');
       q.fillStyle = gr; q.beginPath(); q.arc(m, m, m * .995, 0, TAU); q.fill();
+      gr = q.createRadialGradient(m * .65, m * .55, 0, m, m, m);
+      gr.addColorStop(0, 'rgba(139,92,246,.28)'); gr.addColorStop(.6, 'rgba(40,120,200,.08)'); gr.addColorStop(.93, 'rgba(120,90,255,.14)'); gr.addColorStop(1, 'rgba(120,90,255,0)');
+      q.fillStyle = gr; q.beginPath(); q.arc(m, m, m * .995, 0, TAU); q.fill();
+      for (var j = 0; j < 1400; j++) { var an = j * 2.39996, ra = Math.sqrt(j / 1400) * m * .96; q.fillStyle = 'rgba(190,200,255,' + (.05 + (j % 7) * .025) + ')'; q.fillRect(m + Math.cos(an) * ra, m + Math.sin(an) * ra, 2, 2); }
       /* Sin segundo degradado periférico: evita el aro luminoso que dibujaba el borde de la esfera. */
       return k;
     })();
@@ -299,7 +321,7 @@ var CFG = {
       stops.forEach(function (s) { gr.addColorStop(s[0], 'rgba(' + c + ',' + s[1] + ')'); });
       q.fillStyle = gr; q.fillRect(0, 0, 64, 64); return k;
     }
-    var COL = ['60,190,230', '150,110,245', '235,110,180', '70,120,240'];
+    var COL = ['40,200,255', '139,92,246', '255,70,170', '80,80,255'];
     var SPN = COL.map(function (c) { return sprite(c, [[0, 1], [.35, .4], [1, 0]]); });
     var SPS = sprite('225,238,255', [[0, 1], [.22, .6], [1, 0]]);
     var nubes = [], polvo = [], estrellas = [], tf = 40;
@@ -342,6 +364,14 @@ var CFG = {
         d = p.s * 3; bg.globalAlpha = p.a * (.6 + .4 * Math.sin(t3 * p.w + p.p));
         bg.drawImage(SPS, x - d / 2, y - d / 2, d, d);
       }
+      /* constelaciones: une las estrellas cercanas de la capa frontal y la media */
+      var pts = estrellas.slice(70).map(function (e) { return [mod(e.u * S + t3 * e.vel * S * DX, S) + ox + px * e.a, mod(e.v * S + t3 * e.vel * S * DY, S) + oy + py * e.a]; });
+      var lim = S * .11;
+      bg.strokeStyle = 'rgb(165,140,255)'; bg.lineWidth = 1;
+      for (k = 0; k < pts.length; k++) for (var j = k + 1; j < pts.length; j++) {
+        d = Math.hypot(pts[k][0] - pts[j][0], pts[k][1] - pts[j][1]);
+        if (d < lim) { bg.globalAlpha = .35 * (1 - d / lim); bg.beginPath(); bg.moveTo(pts[k][0], pts[k][1]); bg.lineTo(pts[j][0], pts[j][1]); bg.stroke(); }
+      }
       bg.globalAlpha = 1; bg.globalCompositeOperation = 'source-over';
     }
 
@@ -349,19 +379,19 @@ var CFG = {
     function dibujar() {
       var i, n, p, cz = cam.z, a;
       g.clearRect(0, 0, W, H);
-      var o = proy(0, 0), rr = DOME * cz;
+      var o = plano(0, 0), rr = DOME * cz;
       /* esfera de cristal (translúcida: deja ver el fondo); las nebulosas por rama van encima */
       ll.clearRect(0, 0, W, H);
       imgRecorte(ll, ESF, o.x, o.y, rr * 1.005, 1);
       /* La esfera no lleva contornos ni meridianos: solo volumen translúcido mediante ESF. */
 
-      for (i = 0; i < nodes.length; i++) { n = nodes[i]; p = proy(n.x, n.y); n.sx = p.x; n.sy = p.y; n.sr = 0; }
+      for (i = 0; i < nodes.length; i++) { n = nodes[i]; proy3(n); n.sr = 0; }
 
       /* ramas (aristas): las tenues se agrupan por transparencia y se trazan de una vez */
       g.lineCap = 'round';
       var cub = [[], [], [], []], res = [];
       for (i = 1; i < nodes.length; i++) {
-        n = nodes[i]; a = nodes[n.p]; var ea = Math.min(n.al, a.al); if (ea < .04) continue;
+        n = nodes[i]; a = nodes[n.p]; var ea = Math.min(n.al * n.fz, a.al * a.fz); if (ea < .04) continue;
         if (Math.max(n.sx, a.sx) < -20 || Math.min(n.sx, a.sx) > W + 20 || Math.max(n.sy, a.sy) < -20 || Math.min(n.sy, a.sy) > H + 20) continue;
         if (n.inpath || a === sel || (n.sub && !tour)) res.push(n);
         else cub[clamp(Math.round(ea * 4) - 1, 0, 3)].push(n);
@@ -387,18 +417,27 @@ var CFG = {
       g.lineWidth = clamp(1.4 * Math.pow(cz, .4), 1.4, 3.4);
       res.forEach(function (m) { var pa = nodes[m.p]; g.strokeStyle = 'rgba(' + m.c + ',.95)'; g.beginPath(); fibra(pa, m); g.stroke(); });
 
+      /* impulsos neuronales que viajan del padre al hijo */
+      g.globalCompositeOperation = 'lighter';
+      for (i = 1; i < nodes.length; i++) {
+        n = nodes[i]; if (n.d > 2 && i % 4) continue;
+        a = nodes[n.p]; var u = (tf * .35 + i * .618) % 1, va = Math.min(n.al, a.al) * n.fz;
+        if (va > .15) imgRecorte(g, glow(n.c), a.sx + (n.sx - a.sx) * u, a.sy + (n.sy - a.sy) * u, 6 * n.fs, va);
+      }
+      g.globalCompositeOperation = 'source-over';
+
       /* nodos: tenues primero */
       /* Jerarquía visual estricta por profundidad: raíz > tema > subtema > concepto. */
       var base = [0, 13, 7, 3], minr = [0, 9, 5.5, 2.5], maxr = [0, 20, 10, 4.2], zr = Math.max(1, cz / zAjuste()), sz = Math.pow(zr, .5);
       g.globalCompositeOperation = 'source-over';
       [0, 1].forEach(function (pass) {
         for (i = 1; i < nodes.length; i++) {
-          n = nodes[i]; if ((n.al >= .5) !== !!pass || n.al < .03) continue;
-          var r = clamp(base[n.d] * sz, minr[n.d] || 2, maxr[n.d] || 4.2);
+          n = nodes[i]; if ((n.al * n.fz >= .55) !== !!pass || n.al < .03) continue;
+          var r = clamp(base[n.d] * sz, minr[n.d] || 2, maxr[n.d] || 4.2) * n.fs;
           n.sr = r;
           if (n.sx < -40 || n.sx > W + 40 || n.sy < -40 || n.sy > H + 40) continue;
-          if (n.d <= 2 || n.inpath || n.kid || n.sub) brillo(n.sx, n.sy, r * 3.6, n.c, .32 * n.al);
-          g.globalAlpha = n.al; g.drawImage(bola(n.c), n.sx - r * 1.15, n.sy - r * 1.15, r * 2.3, r * 2.3); g.globalAlpha = 1;
+          if (n.d <= 2 || n.inpath || n.kid || n.sub) brillo(n.sx, n.sy, r * 3.6, n.c, .5 * n.al * n.fz);
+          g.globalAlpha = n.al * n.fz; g.drawImage(bola(n.c), n.sx - r * 1.15, n.sy - r * 1.15, r * 2.3, r * 2.3); g.globalAlpha = 1;
           
           if (n === sel || n === hover) { g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(n.sx, n.sy, r + 5, 0, TAU); g.stroke(); }
         }
@@ -416,7 +455,7 @@ var CFG = {
       if (cz < zAjuste() * 1.6 && !sel) {
         if (labels) {
           g.font = '600 ' + (fsMin + 2) + 'px "Chakra Petch", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-          temaN.forEach(function (t) { g.lineWidth = 3; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(pad(t.t), t.sx, t.sy - t.sr - 9); g.fillStyle = '#f1f5f9'; g.fillText(pad(t.t), t.sx, t.sy - t.sr - 9); });
+          temaN.forEach(function (t) { if (t.fz < .6) return; g.lineWidth = 3; g.strokeStyle = 'rgba(3,5,10,.9)'; g.strokeText(pad(t.t), t.sx, t.sy - t.sr - 9); g.fillStyle = '#f1f5f9'; g.fillText(pad(t.t), t.sx, t.sy - t.sr - 9); });
         }
       } else {
         if (sel) {
@@ -481,6 +520,9 @@ var CFG = {
         var l2 = lat * Math.cos(fi) + z * Math.sin(fi) + Math.sin(tf * .8 + n.i) * 5 * am, r2 = lar + Math.cos(tf * .7 + n.i * 1.7) * 5 * am;
         n.x = T.bx + r2 * ct - l2 * st; n.y = T.by + r2 * st + l2 * ct;
       }
+      var me = !sel && !tour && cam.z < zAjuste() * 1.35 ? 1 : 0;
+      esf.m += (me - esf.m) * (1 - Math.exp(-dt * 4));
+      if (me && !hover && !np) esf.yaw += dt * (reduce ? .04 : .12);
       sucio = true;
       for (i = 0; i < nodes.length; i++) {
         n = nodes[i]; d = n.tal - n.al;
@@ -498,7 +540,7 @@ var CFG = {
       var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, best = null, bd = 1e9;
       var extra = ev.pointerType === 'touch' ? 8 : 0; /* el dedo es menos preciso que el cursor */
       nodes.forEach(function (n) {
-        if (n.al < .12 && n !== raiz) return;
+        if (n.al * n.fz < .4 && n !== raiz) return;
         var d = Math.hypot(n.sx - x, n.sy - y), lim = Math.max((n.sr || 3) + 9, n.d <= 1 ? 20 : 13) + extra;
         if (d < lim && d / lim < bd) { bd = d / lim; best = n; }
       });
@@ -527,6 +569,7 @@ var CFG = {
         cam.rot += da; tgt.rot = cam.rot; tgt.cx = cam.cx; tgt.cy = cam.cy; pa = an; parar(); return;
       }
       if (q.gira) { cam.rot += dx * .008; tgt.rot = cam.rot; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.z = cam.z; parar(); return; }
+      if (moved > 6 && !sel && esf.m > .5) { esf.yaw += dx * .007; esf.pit = clamp(esf.pit - dy * .007, -1.3, 1.3); parar(); return; }
       if (moved > 6) {
         var c = Math.cos(cam.rot), s = Math.sin(cam.rot), wx = (dx * c + dy * s) / cam.z, wy = (-dx * s + dy * c) / cam.z;
         cam.cx -= wx; cam.cy -= wy; tgt.cx = cam.cx; tgt.cy = cam.cy; tgt.rot = cam.rot; tgt.z = cam.z; parar(); cv.style.cursor = 'grabbing';
