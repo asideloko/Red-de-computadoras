@@ -2,7 +2,7 @@
 
 /* La portada ocupa toda la pantalla: sin cabecera, menús ni pie */
 html, body { background: #03050a; }
-body:has(.cosmos) { overflow: hidden; }
+body:has(.cosmos) { overflow-x: hidden; overflow-y: auto; }
 body:has(.cosmos) .md-header, body:has(.cosmos) .md-footer, body:has(.cosmos) .md-sidebar, body:has(.cosmos) .md-tabs { display: none; }
 body:has(.cosmos) .md-main__inner, body:has(.cosmos) .md-content, body:has(.cosmos) .md-content__inner { margin: 0; padding: 0; max-width: none; }
 body:has(.cosmos) .md-content__inner::before, body:has(.cosmos) .md-content__inner > h1 { display: none; }
@@ -76,26 +76,13 @@ body:has(.cosmos) .md-content__inner::before, body:has(.cosmos) .md-content__inn
 }
 .cosmos__rot button:hover { background: rgba(124, 58, 237, .55); }
 
-/* Aviso de derechos de autor: jerarquía de encabezados alineada con los
-   documentos editoriales de Fundamentos de Redes y NETWORKING Lab. */
-.md-typeset h2 {
-  color: #f4f2ff;
-  font-family: 'Chakra Petch', system-ui, sans-serif;
-  font-size: 1.4em;
-  font-weight: 700;
-  letter-spacing: .01em;
-  line-height: 1.35;
-  margin-top: 2.2em;
-  padding: .15em 0 .3em .7em;
-  border-left: 4px solid #8b5cf6;
-  border-bottom: 1px solid rgba(139, 92, 246, .28);
-}
-.md-typeset h3 {
-  color: #d7cdfa;
-  font-family: 'Chakra Petch', system-ui, sans-serif;
-  font-size: 1.12em;
-  font-weight: 600;
-  letter-spacing: .01em;
-  line-height: 1.4;
-  margin-top: 1.8em;
-}
+/* Contenido semántico indexable después del mapa inmersivo. */
+.seo-content { position:relative; z-index:6; margin-top:100vh; padding:clamp(1.25rem,5vw,4rem); background:#080b14; color:#e5e7eb; font-family:system-ui,sans-serif; line-height:1.7; user-select:text; }
+.seo-content h1,.seo-content h2 { color:#fff; line-height:1.25; }
+.seo-content h1 { font-size:clamp(1.7rem,4vw,2.5rem); }
+.seo-content h2 { margin-top:2rem; font-size:1.35rem; }
+.seo-content p,.seo-content li { max-width:78ch; }
+.seo-content a { color:#c4b5fd; text-decoration:underline; text-underline-offset:.18em; }
+.seo-temas { columns:2; column-gap:2.5rem; padding-left:1.5rem; }
+.seo-temas li { break-inside:avoid; margin:.35rem 0; }
+@media(max-width:650px){.seo-temas{columns:1;}}

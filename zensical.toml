@@ -1,10 +1,10 @@
 [project]
-site_name = "NETWORKING"
-site_description = "Fundamentos, arquitecturas y despliegue práctico de redes de computadoras"
+site_name = "Red de computadoras"
+site_description = "Mapa interactivo de redes de computadoras con más de 790 conceptos en 15 temas: fundamentos, componentes, direccionamiento IP, protocolos, arquitectura, seguridad y administración de redes."
 site_author = "SecOpsMX"
 site_url = "https://asideloko.github.io/Red-de-computadoras/"
 extra_css = ["stylesheets/extra.css"]
-extra_javascript = ["javascripts/extra.js"]
+extra_javascript = ["javascripts/extra.js", "javascripts/seo-meta.js"]
 nav = [
   { "INICIO" = "index.md" },
   { "DERECHOS DE AUTOR" = "derechos-de-autor.md" },
