@@ -235,9 +235,8 @@ var CFG = {
       gr = q.createRadialGradient(m, m, 0, m, m, m * .995);
       gr.addColorStop(0, 'rgba(16,34,48,.45)'); gr.addColorStop(.85, 'rgba(8,14,22,.36)'); gr.addColorStop(1, 'rgba(8,12,18,.2)');
       q.fillStyle = gr; q.beginPath(); q.arc(m, m, m * .995, 0, TAU); q.fill();
-      gr = q.createRadialGradient(m, m, m * .72, m, m, m);
-      gr.addColorStop(0, 'rgba(190,205,200,0)'); gr.addColorStop(.7, 'rgba(195,210,205,.08)'); gr.addColorStop(.93, 'rgba(215,225,220,.22)'); gr.addColorStop(1, 'rgba(150,165,160,.05)');
-      q.fillStyle = gr; q.beginPath(); q.arc(m, m, m, 0, TAU); q.fill(); return k;
+      /* Sin segundo degradado periférico: evita el aro luminoso que dibujaba el borde de la esfera. */
+      return k;
     })();
 
     /* ── texto: el recorte se calcula una vez por (fuente, ancho, texto) ── */
@@ -389,15 +388,14 @@ var CFG = {
       res.forEach(function (m) { var pa = nodes[m.p]; g.strokeStyle = 'rgba(' + m.c + ',.95)'; g.beginPath(); fibra(pa, m); g.stroke(); });
 
       /* nodos: tenues primero */
-      var base = [0, 11, 5, 2.3, 2], maxr = [0, 26, 16, 9, 8], zr = Math.max(1, cz / zAjuste()), sz = Math.pow(zr, .5);
-      nodes.forEach(function (q) { var sb = q.ch, m = 1e9, j; for (j = 1; j < sb.length; j++) m = Math.min(m, Math.hypot(sb[j].sx - sb[j - 1].sx, sb[j].sy - sb[j - 1].sy)); q.gmin = m; });
+      /* Jerarquía visual estricta por profundidad: raíz > tema > subtema > concepto. */
+      var base = [0, 13, 7, 3], minr = [0, 9, 5.5, 2.5], maxr = [0, 20, 10, 4.2], zr = Math.max(1, cz / zAjuste()), sz = Math.pow(zr, .5);
       g.globalCompositeOperation = 'source-over';
       [0, 1].forEach(function (pass) {
         for (i = 1; i < nodes.length; i++) {
           n = nodes[i]; if ((n.al >= .5) !== !!pass || n.al < .03) continue;
-          var r = clamp(base[n.d] * sz, 2, maxr[n.d]);
-          if (n.d >= 2) r = Math.max(2, Math.min(r, nodes[n.p].gmin * (n.d === 2 ? .6 : .4)));
-          if (n.d >= 2) r *= n.prof; n.sr = r;
+          var r = clamp(base[n.d] * sz, minr[n.d] || 2, maxr[n.d] || 4.2);
+          n.sr = r;
           if (n.sx < -40 || n.sx > W + 40 || n.sy < -40 || n.sy > H + 40) continue;
           if (n.d <= 2 || n.inpath || n.kid || n.sub) brillo(n.sx, n.sy, r * 3.6, n.c, .32 * n.al);
           g.globalAlpha = n.al; g.drawImage(bola(n.c), n.sx - r * 1.15, n.sy - r * 1.15, r * 2.3, r * 2.3); g.globalAlpha = 1;
